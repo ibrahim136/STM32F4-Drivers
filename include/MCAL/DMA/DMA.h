@@ -124,9 +124,15 @@ typedef struct
     Stream_cfg_t *Streams_cfg[Stream_Count];
 } DMA_cfg_t;
 
+typedef void (*DMA_Cbf_t)(void);
+
 DMA_Error_Status_t DMA_Configure(DMA_No_t Copy_enuDMA_NO, DMA_cfg_t *Ref_strDMAcfg);
 
 DMA_Error_Status_t DMA_Enable(DMA_No_t Copy_enuDMA_NO, Stream_No_t Copy_enuStreamNo);
 DMA_Error_Status_t DMA_Disable(DMA_No_t Copy_enuDMA_NO, Stream_No_t Copy_enuStreamNo);
+
+DMA_Error_Status_t DMA_SefCbf(DMA_No_t Copy_enuDMA_NO, Stream_No_t Copy_enuStreamNo,DMA_Cbf_t Copy_pfCbf);
+
+DMA_Error_Status_t DMA_MemCpy(DMA_No_t Copy_enuDMA_NO, Stream_No_t Copy_enuStreamNo,u32 * Ref_u32Des,u32 * Ref_u32Src,u16 Copy_u16Size);
 
 #endif

@@ -1,121 +1,80 @@
 #include "STD_types.h"
 #include "rcc.h"
-#include "STK.h"
-#include "HLED.h"
-#include "Sched.h"
-#include "HSwitch.h"
-#include "HSwitch_cfg.h"
-#include "HLCD.h"
-#include "Clock.h"
-#include "Calculator.h"
-#include "UART.h"
-
-u8 ITI_Logo[8] = {
-    0b10000,
-    0b00000,
-    0b10001,
-    0b11110,
-    0b10101,
-    0b10101,
-    0b00101,
-    0b00001};
-    #define Clock 0
-    #define Calculator 1
-    #define Mode Calculator
-// int main(void)
-// {
-//     // #if Mode==Clock
-//     // Clockenu_On(LCD_1, (u8 *)"   Hello ITI ");
-//     // Clock_enuAddCustomChar(0, ITI_Logo);
-//     // #elif Mode == Calculator
-//     // Calculatorenu_On(LCD_1);
-
-//     // #endif
-//     // Sched_Start();
-    
-    
-
-
-// }
-
-#include "STD_types.h"
-#include "rcc.h"
 #include "GPIO.h"
-#include "UART.h"
 #include "NVIC.h"
 #include "DMA.h"
 
-u16 temp;
-UART_Buffer_t bbuffer;
-u8 data[5];
-void tempRXcbf(void)
+#define ARR_SIZE 10
+
+u32 Src_Arr[ARR_SIZE] = {10, 20, 30, 40, 50, 60, 70, 80, 90, 100};
+u32 Des_Arr[ARR_SIZE] = {0};
+
+PIN_PORT_Conf_t Led_Pin = {
+    .PORT      = GPIO_PORTC,
+    .PIN       = PIN13,
+    .PIN_Mode  = Mode_General_Purpose_Output,
+    .PIN_Type  = Push_Pull,
+    .PIN_Speed = Low_Speed,
+    .PIN_PUPD  = No_pull_up_pull_down,
+    .PIN_AF    = AF0,
+    .PIN_State = PIN_HIGH 
+};
+
+void DMA_TransferComplete_Cbf(void)
 {
-    UART_enuSendBuffer(UART1,&bbuffer);
+    u8 match = 1;
+    for (u8 i = 0; i < ARR_SIZE; i++)
+    {
+        if (Des_Arr[i] != Src_Arr[i])
+        {
+            match = 0;
+            break;
+        }
+    }
+
+    if (match == 1)
+    {
+        GPIO_enuPinWrite(GPIO_PORTC, PIN13, PIN_LOW);
+    }
 }
-void tempTXcbf(void)
+
+int main(void)
 {
-    UART_enuReceiveBuffer(UART1,&bbuffer);
-}
 
-// int main(void)
-// {
-//     RCC_enuCTRLPeripheral(Peripheral_GPIOA, Peripheral_Enable);
-//     RCC_enuCTRLPeripheral(Peripheral_USART1, Peripheral_Enable);
-//     PIN_PORT_Conf_t TX_Pin = {
-//         .PORT      = GPIO_PORTA,
-//         .PIN       = PIN9,
-//         .PIN_Mode  = Mode_Alternate_Function,
-//         .PIN_Type  = Push_Pull,
-//         .PIN_Speed = High_Speed,
-//         .PIN_PUPD  = No_pull_up_pull_down,
-//         .PIN_AF    = AF7,
-//         .PIN_State = PIN_LOW
-//     };
+    RCC_enuCTRLPeripheral(Peripheral_GPIOC, Peripheral_Enable);
+    RCC_enuCTRLPeripheral(Peripheral_DMA2, Peripheral_Enable);
 
-//     PIN_PORT_Conf_t RX_Pin = {
-//         .PORT      = GPIO_PORTA,
-//         .PIN       = PIN10,
-//         .PIN_Mode  = Mode_Alternate_Function,
-//         .PIN_Type  = Push_Pull,
-//         .PIN_Speed = High_Speed,
-//         .PIN_PUPD  = Pull_up,
-//         .PIN_AF    = AF7,
-//         .PIN_State = PIN_LOW
-//     };
 
-//     GPIO_enuPinInit(&TX_Pin);
-//     GPIO_enuPinInit(&RX_Pin);
-//     UART_cfg_t Loc_strUART1Cfg = {
-//         .BaudRate        = 9600,
-//         .Parity          = No_Parity,
-//         .Data_Size       = _8_bit,
-//         .Over_Sampling   = Over_16,
-//         .Break           = Break_Disable,
-//         .Reciever        = Reciever_Enable,
-//         .Transmitter     = Transmitter_Enable,
-//         .Interrupt_Flags = UART_INTERUPT_RXNEIE,
-//         .Stop_bit        = _1_Stop_bit
-//     };
+    GPIO_enuPinInit(&Led_Pin);
 
-//     UART_enuInit(UART1, &Loc_strUART1Cfg);
 
-//     UART_Error_Status_t Loc;
-//     STK_enuInit();
-//     //UART_enuSetRXcbf(UART1,tempRXcbf);
-//     bbuffer.buffer = data;
-//     bbuffer.size = 5;
-//     UART_enuSetRXcbf(UART1,tempRXcbf);
-//     UART_enuSetTXcbf(UART1,tempTXcbf);
-//     UART_enuReceiveBuffer(UART1,&bbuffer);
-//     NVIC_enuEnableIRQ(NVIC_IRQ_USART1);
-//     while (1)
-//     {
-        
-//     }
-// }
+    Stream_cfg_t Stream0_Cfg = {
+        .Stream_No  = Stream_0,
+        .Channel_No = Channel_0,
+        .TCIE       = Transfer_complete_interrupt_enable,
+        .DIR        = Memory_to_memory,
+        .PFCTRL     = DMA,
+        .PINC       = Prepheral_incremental, 
+        .MINC       = Memory_incremental,    
+        .PSIZE      = P_Word,                
+        .MSIZE      = M_Word,                
+        .PL         = High
+    };
 
-int main()
-{
-    Stream_cfg_t Stream0 = {.Stream_No=Stream_0,.Channel_No=Channel_0};
-    DMA_cfg_t temp = {.Streams_cfg={&Stream0,nullptr,&Stream0}};
+    DMA_cfg_t DMA2_Cfg = {
+        .Streams_cfg = {&Stream0_Cfg, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr}
+    };
+
+
+    DMA_Configure(DMA_2, &DMA2_Cfg);
+    DMA_SefCbf(DMA_2, Stream_0, DMA_TransferComplete_Cbf);
+
+    NVIC_enuEnableIRQ(NVIC_IRQ_DMA2_Stream0);
+
+    DMA_MemCpy(DMA_2, Stream_0, Des_Arr, Src_Arr, ARR_SIZE);
+    DMA_Enable(DMA_2, Stream_0);
+
+    while (1)
+    {
+    }
 }

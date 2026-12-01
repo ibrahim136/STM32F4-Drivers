@@ -3,6 +3,8 @@
 
 static volatile DMA_reg_t *DMAS[DMA_Count] = {DMA1_reg, DMA2_reg};
 
+static volatile DMA_Cbf_t DMA_Cbf[DMA_Count][Stream_Count] = {{nullptr}};
+
 static inline DMA_Error_Status_t check_DMA_NO(DMA_No_t Copy_enuDMA_No)
 {
     DMA_Error_Status_t Loc_enuDMA_Error_Status = DMA_OK;
@@ -178,7 +180,7 @@ static inline void Clear_Interrupt_Flags(DMA_No_t Copy_enuDMA_No, DMA_cfg_t *Ref
     {
         if (Ref_strDMAcfg->Streams_cfg[i] == nullptr)
             continue;
-        Clear_Stream_Interrupt_Flags(Copy_enuDMA_No,Ref_strDMAcfg->Streams_cfg[i]->Stream_No);
+        Clear_Stream_Interrupt_Flags(Copy_enuDMA_No, Ref_strDMAcfg->Streams_cfg[i]->Stream_No);
     }
 }
 
@@ -236,9 +238,152 @@ DMA_Error_Status_t DMA_Enable(DMA_No_t Copy_enuDMA_No, Stream_No_t Copy_enuStrea
     }
     if (Loc_enuDMA_Error_Status == DMA_OK)
     {
-                Clear_Stream_Interrupt_Flags(Copy_enuDMA_No,Copy_enuStreamNo);
+        Clear_Stream_Interrupt_Flags(Copy_enuDMA_No, Copy_enuStreamNo);
 
         Set_Bit(DMAS[Copy_enuDMA_No]->DMA_Streams[Copy_enuStreamNo].SxCR, SxCR_EN);
     }
     return Loc_enuDMA_Error_Status;
+}
+
+DMA_Error_Status_t DMA_SefCbf(DMA_No_t Copy_enuDMA_No, Stream_No_t Copy_enuStreamNo, DMA_Cbf_t Copy_pfCbf)
+{
+    DMA_Error_Status_t Loc_enuDMA_Error_Status = check_DMA_NO(Copy_enuDMA_No);
+    if (Loc_enuDMA_Error_Status == DMA_OK)
+    {
+        Loc_enuDMA_Error_Status = check_StreamNo(Copy_enuStreamNo);
+    }
+    if (Loc_enuDMA_Error_Status == DMA_OK && Copy_pfCbf == nullptr)
+    {
+        Loc_enuDMA_Error_Status = DMA_InvalidPtr;
+    }
+    if (Loc_enuDMA_Error_Status == DMA_OK)
+    {
+        DMA_Cbf[Copy_enuDMA_No][Copy_enuStreamNo] = Copy_pfCbf;
+    }
+    return Loc_enuDMA_Error_Status;
+}
+
+DMA_Error_Status_t DMA_MemCpy(DMA_No_t Copy_enuDMA_No, Stream_No_t Copy_enuStreamNo, u32 *Ref_u32Des, u32 *Ref_u32Src, u16 Copy_u16Size)
+{
+    DMA_Error_Status_t Loc_enuDMA_Error_Status = check_DMA_NO(Copy_enuDMA_No);
+    if (Loc_enuDMA_Error_Status == DMA_OK)
+    {
+        Loc_enuDMA_Error_Status = check_StreamNo(Copy_enuStreamNo);
+    }
+    if (Loc_enuDMA_Error_Status == DMA_OK && Get_bit(DMAS[Copy_enuDMA_No]->DMA_Streams[Copy_enuStreamNo].SxCR, SxCR_EN))
+    {
+        Loc_enuDMA_Error_Status = DMA_Stream_Busy;
+    }
+    if (Loc_enuDMA_Error_Status == DMA_OK && (Ref_u32Des == nullptr || Ref_u32Src == nullptr))
+    {
+        Loc_enuDMA_Error_Status = DMA_InvalidPtr;
+    }
+    if (Loc_enuDMA_Error_Status == DMA_OK)
+    {
+        Clear_Mask(DMAS[Copy_enuDMA_No]->DMA_Streams[Copy_enuStreamNo].SxNDTR, FULL_16);
+        Set_Mask(DMAS[Copy_enuDMA_No]->DMA_Streams[Copy_enuStreamNo].SxNDTR, Copy_u16Size);
+        DMAS[Copy_enuDMA_No]->DMA_Streams[Copy_enuStreamNo].SxPAR = (u32)Ref_u32Src;
+        DMAS[Copy_enuDMA_No]->DMA_Streams[Copy_enuStreamNo].SxM0AR = (u32)Ref_u32Des;
+    }
+    return Loc_enuDMA_Error_Status;
+}
+
+static inline u8 DMA_Stream_Read_TCIF(DMA_No_t Copy_enuDMA_No, Stream_No_t Copy_enuStreamNo)
+{
+    u8 Loc_u8ReturnStatus = 0;
+    switch (Copy_enuStreamNo)
+    {
+    case Stream_0 ... Stream_1:
+        Loc_u8ReturnStatus = Get_bit(DMAS[Copy_enuDMA_No]->DMA_LISR, (Copy_enuStreamNo * 6) + 5);
+        break;
+    case Stream_2 ... Stream_3:
+        Loc_u8ReturnStatus = Get_bit(DMAS[Copy_enuDMA_No]->DMA_LISR, (Copy_enuStreamNo - 2) * 6 + 16 + 5);
+        break;
+    case Stream_4 ... Stream_5:
+        Loc_u8ReturnStatus = Get_bit(DMAS[Copy_enuDMA_No]->DMA_HISR, (Copy_enuStreamNo - 4) * 6 + 5);
+        break;
+    case Stream_6 ... Stream_7:
+        Loc_u8ReturnStatus = Get_bit(DMAS[Copy_enuDMA_No]->DMA_HISR, (Copy_enuStreamNo - 6) * 6 + 16 + 5);
+        break;
+    }
+    return Loc_u8ReturnStatus;
+}
+
+static inline void DMA_HANDLER(DMA_No_t Copy_enuDMA_No, Stream_No_t Copy_enuStreamNo)
+{
+    if (DMA_Cbf[Copy_enuDMA_No][Copy_enuStreamNo] != nullptr && DMA_Stream_Read_TCIF(Copy_enuDMA_No, Copy_enuStreamNo))
+    {
+        Clear_Stream_Interrupt_Flags(Copy_enuDMA_No, Copy_enuStreamNo);
+        DMA_Cbf[Copy_enuDMA_No][Copy_enuStreamNo]();
+    }
+    else
+    {
+        Clear_Stream_Interrupt_Flags(Copy_enuDMA_No, Copy_enuStreamNo);
+    }
+}
+
+void DMA1_Stream0_IRQHandler(void)
+{
+    DMA_HANDLER(DMA_1, Stream_0);
+}
+void DMA1_Stream1_IRQHandler(void)
+{
+    DMA_HANDLER(DMA_1, Stream_1);
+}
+void DMA1_Stream2_IRQHandler(void)
+{
+    DMA_HANDLER(DMA_1, Stream_2);
+}
+void DMA1_Stream3_IRQHandler(void)
+{
+    DMA_HANDLER(DMA_1, Stream_3);
+}
+void DMA1_Stream4_IRQHandler(void)
+{
+    DMA_HANDLER(DMA_1, Stream_4);
+}
+void DMA1_Stream5_IRQHandler(void)
+{
+    DMA_HANDLER(DMA_1, Stream_5);
+}
+void DMA1_Stream6_IRQHandler(void)
+{
+    DMA_HANDLER(DMA_1, Stream_6);
+}
+void DMA1_Stream7_IRQHandler(void)
+{
+    DMA_HANDLER(DMA_1, Stream_7);
+}
+
+void DMA2_Stream0_IRQHandler(void)
+{
+    DMA_HANDLER(DMA_2, Stream_0);
+}
+void DMA2_Stream1_IRQHandler(void)
+{
+    DMA_HANDLER(DMA_2, Stream_1);
+}
+void DMA2_Stream2_IRQHandler(void)
+{
+    DMA_HANDLER(DMA_2, Stream_2);
+}
+void DMA2_Stream3_IRQHandler(void)
+{
+    DMA_HANDLER(DMA_2, Stream_3);
+}
+void DMA2_Stream4_IRQHandler(void)
+{
+    DMA_HANDLER(DMA_2, Stream_4);
+}
+void DMA2_Stream5_IRQHandler(void)
+{
+    DMA_HANDLER(DMA_2, Stream_5);
+}
+void DMA2_Stream6_IRQHandler(void)
+{
+    DMA_HANDLER(DMA_2, Stream_6);
+}
+void DMA2_Stream7_IRQHandler(void)
+{
+    DMA_HANDLER(DMA_2, Stream_7);
 }

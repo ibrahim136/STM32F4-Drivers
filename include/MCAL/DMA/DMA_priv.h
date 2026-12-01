@@ -52,4 +52,6 @@ typedef struct {
 //DMA_SxCR MASK
 #define SxCR_MASK (0xFEFFFFEUL)
 
+#define FULL_16 (0xFFFFUL)
+
 #endif
