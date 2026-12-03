@@ -14,6 +14,7 @@ typedef enum{
     SPI_InvalidBR,
     SPI_InvalidLSBFIRST,
     SPI_InvalidCRC,
+    SPI_InvalidSPI_NSS_Mode,
 }SPI_Error_Status_t;
 
 typedef enum{
@@ -65,6 +66,12 @@ typedef enum{
     CRC_Disable
 }CRC_t;
 
+typedef enum{
+    SPI_NSS_Software,
+    SPI_NSS_Hardware_Input,
+    SPI_NSS_Hardware_Output
+}SPI_NSS_Mode_t;
+
 typedef struct{
     MASTER_SLAVE_MODE_t Mode;
     DFF_t DFF;
@@ -73,6 +80,7 @@ typedef struct{
     BR_t BR;
     LSBFIRST_t LSBFIRST;
     CRC_t CRC;
+    SPI_NSS_Mode_t SPI_NSS_Mode;
 }SPI_cfg_t;
 
 
