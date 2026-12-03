@@ -107,7 +107,7 @@ static inline SPI_Error_Status_t check_CRC(CRC_t Copy_enuCRC)
     SPI_Error_Status_t Loc_enuSPI_Error_Status = SPI_OK;
     switch (Copy_enuCRC)
     {
-    case CRC_Disable ... CRC_Enable :
+    case CRC_Disable ... CRC_Enable:
         break;
     default:
         Loc_enuSPI_Error_Status = SPI_InvalidCRC;
@@ -163,7 +163,7 @@ static inline SPI_Error_Status_t check_SPI_cfg(SPI_cfg_t *Ref_strSPI_cfg)
     }
     if (Loc_enuSPI_Error_Status == SPI_OK)
     {
-        Loc_enuSPI_Error_Status = check_SPI_NSS_Mode(Ref_strSPI_cfg->SPI_NSS_Mode,Ref_strSPI_cfg->MSTR);
+        Loc_enuSPI_Error_Status = check_SPI_NSS_Mode(Ref_strSPI_cfg->SPI_NSS_Mode, Ref_strSPI_cfg->MSTR);
     }
 
     return Loc_enuSPI_Error_Status;
@@ -186,22 +186,44 @@ SPI_Error_Status_t SPI_enuInit(SPI_No_t Copy_enuSPI_No, SPI_cfg_t *Ref_strSPI_cf
     }
     if (Loc_enuSPI_Error_Status == SPI_OK)
     {
-        Clear_Mask(SPIS[Copy_enuSPI_No]->SPI_CR1,SPI_CR1_MASK);
-        u32 Loc_u32SPI_CR1 =0UL;
-        Set_Bit(Loc_u32SPI_CR1,Ref_strSPI_cfg->CPHA);
-        Set_Bit(Loc_u32SPI_CR1,Ref_strSPI_cfg->CPOL);
-        Set_Bit(Loc_u32SPI_CR1,Ref_strSPI_cfg->MSTR);
-        Set_Mask(Loc_enuSPI_Error_Status,Masking_Value(Ref_strSPI_cfg->BR,SPI_CR1_BR));
-        Set_Bit(Loc_enuSPI_Error_Status,Ref_strSPI_cfg->LSBFIRST);
-        switch(Ref_strSPI_cfg->SPI_NSS_Mode)
+        Clear_Bit(SPIS[Copy_enuSPI_No]->SPI_CR1,SPI_CR1_SPE);
+        Clear_Mask(SPIS[Copy_enuSPI_No]->SPI_CR1, SPI_CR1_MASK);
+        Clear_Mask(SPIS[Copy_enuSPI_No]->SPI_CR2, SPI_CR2_MASK);
+        u32 Loc_u32SPI_CR1 = 0UL;
+        Set_Mask(Loc_u32SPI_CR1, Masking_Value(Ref_strSPI_cfg->CPHA, SPI_CR1_CPHA));
+        Set_Mask(Loc_u32SPI_CR1, Masking_Value(Ref_strSPI_cfg->CPOL, SPI_CR1_CPOL));
+        Set_Mask(Loc_u32SPI_CR1, Masking_Value(Ref_strSPI_cfg->MSTR, SPI_CR1_MSTR));
+        Set_Mask(Loc_u32SPI_CR1, Masking_Value(Ref_strSPI_cfg->BR, SPI_CR1_BR));
+        Set_Mask(Loc_u32SPI_CR1, Masking_Value(Ref_strSPI_cfg->DFF, SPI_CR1_DFF));
+        Set_Mask(Loc_u32SPI_CR1, Masking_Value(Ref_strSPI_cfg->CRC, SPI_CR1_CRCEN));
+        Set_Mask(Loc_u32SPI_CR1, Masking_Value(Ref_strSPI_cfg->LSBFIRST, SPI_CR1_LSBFIRST));
+        u32 Loc_u32SPI_CR2 = 0UL;
+
+        switch (Ref_strSPI_cfg->SPI_NSS_Mode)
         {
-            case SPI_NSS_Software:
+        case SPI_NSS_Software:
+            Set_Bit(Loc_u32SPI_CR1, SPI_CR1_SSM);
+            if (Ref_strSPI_cfg->MSTR == Master_Mode)
+            {
+                Set_Bit(Loc_u32SPI_CR1, SPI_CR1_SSI);
+            }
+            else
+            {
+                Clear_Bit(Loc_u32SPI_CR1, SPI_CR1_SSI);
+            }
             break;
-            //case SPI
+        case SPI_NSS_Hardware_Input:
+            Clear_Bit(Loc_u32SPI_CR1, SPI_CR1_SSM);
+            Clear_Bit(Loc_u32SPI_CR2, SPI_CR2_SSOE);
+            break;
+            default:
+            Clear_Bit(Loc_u32SPI_CR1, SPI_CR1_SSM);
+            Set_Bit(Loc_u32SPI_CR2, SPI_CR2_SSOE);
+            break;
         }
-
-        Set_Bit(SPIS[Copy_enuSPI_No]->SPI_CR1,SPI_CR1_SPE);
-
+        Set_Mask(SPIS[Copy_enuSPI_No]->SPI_CR1, Loc_u32SPI_CR1);
+        Set_Mask(SPIS[Copy_enuSPI_No]->SPI_CR2, Loc_u32SPI_CR2);
+        Set_Bit(SPIS[Copy_enuSPI_No]->SPI_CR1, SPI_CR1_SPE);
     }
 
     return Loc_enuSPI_Error_Status;

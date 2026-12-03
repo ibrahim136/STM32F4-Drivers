@@ -282,8 +282,21 @@ DMA_Error_Status_t DMA_MemCpy(DMA_No_t Copy_enuDMA_No, Stream_No_t Copy_enuStrea
     {
         Clear_Mask(DMAS[Copy_enuDMA_No]->DMA_Streams[Copy_enuStreamNo].SxNDTR, FULL_16);
         Set_Mask(DMAS[Copy_enuDMA_No]->DMA_Streams[Copy_enuStreamNo].SxNDTR, Copy_u16Size);
-        DMAS[Copy_enuDMA_No]->DMA_Streams[Copy_enuStreamNo].SxPAR = (u32)Ref_u32Src;
-        DMAS[Copy_enuDMA_No]->DMA_Streams[Copy_enuStreamNo].SxM0AR = (u32)Ref_u32Des;
+        switch (Get_Mask_Value(Get_Mask(DMAS[Copy_enuDMA_No]->DMA_Streams[Copy_enuStreamNo].SxCR, DMA_SxCR_DIR_MASK), DMA_SxCR_DIR))
+        {
+        case Peripheral_to_memory:
+            DMAS[Copy_enuDMA_No]->DMA_Streams[Copy_enuStreamNo].SxPAR = (u32)Ref_u32Src;
+            DMAS[Copy_enuDMA_No]->DMA_Streams[Copy_enuStreamNo].SxM0AR = (u32)Ref_u32Des;
+            break;
+        case Memory_to_peripheral:
+            DMAS[Copy_enuDMA_No]->DMA_Streams[Copy_enuStreamNo].SxPAR = (u32)Ref_u32Des;
+            DMAS[Copy_enuDMA_No]->DMA_Streams[Copy_enuStreamNo].SxM0AR = (u32)Ref_u32Src;
+            break;
+        default:
+            DMAS[Copy_enuDMA_No]->DMA_Streams[Copy_enuStreamNo].SxPAR = (u32)Ref_u32Src;
+            DMAS[Copy_enuDMA_No]->DMA_Streams[Copy_enuStreamNo].SxM0AR = (u32)Ref_u32Des;
+            break;
+        }
     }
     return Loc_enuDMA_Error_Status;
 }
