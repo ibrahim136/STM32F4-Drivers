@@ -55,6 +55,8 @@ typedef struct{
 #define SPI_CR2_MASK (0xF7UL)
 
 //SPI_SR bits
+#define SPI_SR_RXNE 0
+#define SPI_SR_TXE 1
 #define SPI_SR_BSY 7
 
 

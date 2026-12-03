@@ -83,7 +83,9 @@ typedef struct{
     SPI_NSS_Mode_t SPI_NSS_Mode;
 }SPI_cfg_t;
 
+typedef void(* ptr2func)(void);
 
 SPI_Error_Status_t SPI_enuInit(SPI_No_t Copy_enuSPI_No, SPI_cfg_t * Ref_strSPI_cfg);
+SPI_Error_Status_t SPI_enuSetCbf(SPI_No_t Copy_enuSPI_No, ptr2func Ref_SPICbf);
 
 #endif

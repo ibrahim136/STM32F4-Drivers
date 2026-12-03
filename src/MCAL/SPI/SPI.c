@@ -186,7 +186,7 @@ SPI_Error_Status_t SPI_enuInit(SPI_No_t Copy_enuSPI_No, SPI_cfg_t *Ref_strSPI_cf
     }
     if (Loc_enuSPI_Error_Status == SPI_OK)
     {
-        Clear_Bit(SPIS[Copy_enuSPI_No]->SPI_CR1,SPI_CR1_SPE);
+        Clear_Bit(SPIS[Copy_enuSPI_No]->SPI_CR1, SPI_CR1_SPE);
         Clear_Mask(SPIS[Copy_enuSPI_No]->SPI_CR1, SPI_CR1_MASK);
         Clear_Mask(SPIS[Copy_enuSPI_No]->SPI_CR2, SPI_CR2_MASK);
         u32 Loc_u32SPI_CR1 = 0UL;
@@ -216,7 +216,7 @@ SPI_Error_Status_t SPI_enuInit(SPI_No_t Copy_enuSPI_No, SPI_cfg_t *Ref_strSPI_cf
             Clear_Bit(Loc_u32SPI_CR1, SPI_CR1_SSM);
             Clear_Bit(Loc_u32SPI_CR2, SPI_CR2_SSOE);
             break;
-            default:
+        default:
             Clear_Bit(Loc_u32SPI_CR1, SPI_CR1_SSM);
             Set_Bit(Loc_u32SPI_CR2, SPI_CR2_SSOE);
             break;
@@ -226,5 +226,21 @@ SPI_Error_Status_t SPI_enuInit(SPI_No_t Copy_enuSPI_No, SPI_cfg_t *Ref_strSPI_cf
         Set_Bit(SPIS[Copy_enuSPI_No]->SPI_CR1, SPI_CR1_SPE);
     }
 
+    return Loc_enuSPI_Error_Status;
+}
+
+static ptr2func SPI_Cbf[SPI_Count] = {nullptr};
+
+SPI_Error_Status_t SPI_enuSetCbf(SPI_No_t Copy_enuSPI_No, ptr2func Ref_SPICbf)
+{
+    SPI_Error_Status_t Loc_enuSPI_Error_Status = check_SPI_no(Copy_enuSPI_No);
+    if (Loc_enuSPI_Error_Status == SPI_OK&& Ref_SPICbf == nullptr)
+    {
+        Loc_enuSPI_Error_Status = SPI_InvalidPtr;
+    }
+    if (Loc_enuSPI_Error_Status == SPI_OK)
+    {
+        SPI_Cbf[Copy_enuSPI_No] = Ref_SPICbf;
+    }
     return Loc_enuSPI_Error_Status;
 }
