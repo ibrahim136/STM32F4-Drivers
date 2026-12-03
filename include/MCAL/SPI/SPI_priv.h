@@ -42,6 +42,7 @@ typedef struct{
 
 //SPI_CR1 Masks
 #define SPI_CR1_BR_MASK (0x7UL<<SPI_CR1_BR)
+#define SPI_CR1_MASK (0xFFFFUL)
 
 //SPI_CR2 bits
 #define SPI_CR2_RXDMAEN 0
@@ -50,6 +51,11 @@ typedef struct{
 #define SPI_CR2_RXNEIE 6
 #define SPI_CR2_TXEIE 7
 
+//SPI_CR1 Masks
+#define SPI_CR2_MASK (0xF7UL)
+
+//SPI_SR bits
+#define SPI_SR_BSY 7
 
 
 

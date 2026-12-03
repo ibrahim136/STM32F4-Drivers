@@ -3,7 +3,7 @@
 
 typedef enum{
     SPI_OK,
-    SPI_IsEnabled,
+    SPI_Busy,
 
     SPI_InvalidSPINo,
     SPI_InvalidPtr,
@@ -26,9 +26,9 @@ typedef enum{
 }SPI_No_t;
 
 typedef enum{
-    Master_Mode,
-    Slave_Mode
-}MASTER_SLAVE_MODE_t;
+    Slave_Mode,
+    Master_Mode
+}MSTR_t;
 
 typedef enum{
     _8_bit,
@@ -41,8 +41,8 @@ typedef enum{
 }CPHA_t;
 
 typedef enum{
-    low_when_idel,
-    high_when_idel
+    low_when_idle,
+    high_when_idle
 }CPOL_t;
 
 typedef enum{
@@ -62,8 +62,8 @@ typedef enum{
 }LSBFIRST_t;
 
 typedef enum{
-    CRC_Enable,
-    CRC_Disable
+    CRC_Disable,
+    CRC_Enable
 }CRC_t;
 
 typedef enum{
@@ -73,7 +73,7 @@ typedef enum{
 }SPI_NSS_Mode_t;
 
 typedef struct{
-    MASTER_SLAVE_MODE_t Mode;
+    MSTR_t MSTR;
     DFF_t DFF;
     CPHA_t CPHA;
     CPOL_t CPOL;

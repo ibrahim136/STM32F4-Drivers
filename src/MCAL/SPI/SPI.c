@@ -18,12 +18,12 @@ static inline SPI_Error_Status_t check_SPI_no(SPI_No_t Copy_enuSPI_No)
     return Loc_enuSPI_Error_Status;
 }
 
-static inline SPI_Error_Status_t check_mode(MASTER_SLAVE_MODE_t Copy_enuMode)
+static inline SPI_Error_Status_t check_mode(MSTR_t Copy_enuMode)
 {
     SPI_Error_Status_t Loc_enuSPI_Error_Status = SPI_OK;
     switch (Copy_enuMode)
     {
-    case Master_Mode ... Slave_Mode:
+    case Slave_Mode ... Master_Mode:
         break;
     default:
         Loc_enuSPI_Error_Status = SPI_InvalidMasterSlaveMode;
@@ -65,7 +65,7 @@ static inline SPI_Error_Status_t check_CPOL(CPOL_t Copy_enuCPOL)
     SPI_Error_Status_t Loc_enuSPI_Error_Status = SPI_OK;
     switch (Copy_enuCPOL)
     {
-    case low_when_idel ... high_when_idel:
+    case low_when_idle ... high_when_idle:
         break;
     default:
         Loc_enuSPI_Error_Status = SPI_InvalidCPOL;
@@ -102,12 +102,12 @@ static inline SPI_Error_Status_t check_LSBFIRST(LSBFIRST_t Copy_enuLSBFIRST)
     return Loc_enuSPI_Error_Status;
 }
 
-static inline SPI_Error_Status_t check_CRC(LSBFIRST_t Copy_enuCRC)
+static inline SPI_Error_Status_t check_CRC(CRC_t Copy_enuCRC)
 {
     SPI_Error_Status_t Loc_enuSPI_Error_Status = SPI_OK;
     switch (Copy_enuCRC)
     {
-    case CRC_Enable ... CRC_Disable:
+    case CRC_Disable ... CRC_Enable :
         break;
     default:
         Loc_enuSPI_Error_Status = SPI_InvalidCRC;
@@ -116,7 +116,7 @@ static inline SPI_Error_Status_t check_CRC(LSBFIRST_t Copy_enuCRC)
     return Loc_enuSPI_Error_Status;
 }
 
-static inline SPI_Error_Status_t check_SPI_NSS_Mode(SPI_NSS_Mode_t Copy_enuSPI_NSS_Mode, MASTER_SLAVE_MODE_t Copy_enuMode)
+static inline SPI_Error_Status_t check_SPI_NSS_Mode(SPI_NSS_Mode_t Copy_enuSPI_NSS_Mode, MSTR_t Copy_enuMode)
 {
     SPI_Error_Status_t Loc_enuSPI_Error_Status = SPI_OK;
     switch (Copy_enuSPI_NSS_Mode)
@@ -136,7 +136,7 @@ static inline SPI_Error_Status_t check_SPI_NSS_Mode(SPI_NSS_Mode_t Copy_enuSPI_N
 
 static inline SPI_Error_Status_t check_SPI_cfg(SPI_cfg_t *Ref_strSPI_cfg)
 {
-    SPI_Error_Status_t Loc_enuSPI_Error_Status = check_mode(Ref_strSPI_cfg->Mode);
+    SPI_Error_Status_t Loc_enuSPI_Error_Status = check_mode(Ref_strSPI_cfg->MSTR);
     if (Loc_enuSPI_Error_Status == SPI_OK)
     {
         Loc_enuSPI_Error_Status = check_DFF(Ref_strSPI_cfg->DFF);
@@ -159,11 +159,11 @@ static inline SPI_Error_Status_t check_SPI_cfg(SPI_cfg_t *Ref_strSPI_cfg)
     }
     if (Loc_enuSPI_Error_Status == SPI_OK)
     {
-        Loc_enuSPI_Error_Status = chec_CRC(Ref_strSPI_cfg->CRC);
+        Loc_enuSPI_Error_Status = check_CRC(Ref_strSPI_cfg->CRC);
     }
     if (Loc_enuSPI_Error_Status == SPI_OK)
     {
-        Loc_enuSPI_Error_Status = check_SPI_NSS_Mode(Ref_strSPI_cfg->SPI_NSS_Mode,Ref_strSPI_cfg->Mode);
+        Loc_enuSPI_Error_Status = check_SPI_NSS_Mode(Ref_strSPI_cfg->SPI_NSS_Mode,Ref_strSPI_cfg->MSTR);
     }
 
     return Loc_enuSPI_Error_Status;
@@ -172,9 +172,9 @@ static inline SPI_Error_Status_t check_SPI_cfg(SPI_cfg_t *Ref_strSPI_cfg)
 SPI_Error_Status_t SPI_enuInit(SPI_No_t Copy_enuSPI_No, SPI_cfg_t *Ref_strSPI_cfg)
 {
     SPI_Error_Status_t Loc_enuSPI_Error_Status = check_SPI_no(Copy_enuSPI_No);
-    if (Loc_enuSPI_Error_Status == SPI_OK && Get_bit(SPIS[Copy_enuSPI_No]->SPI_CR1, SPI_CR1_SPE))
+    if (Loc_enuSPI_Error_Status == SPI_OK && Get_bit(SPIS[Copy_enuSPI_No]->SPI_SR, SPI_SR_BSY))
     {
-        Loc_enuSPI_Error_Status = SPI_IsEnabled;
+        Loc_enuSPI_Error_Status = SPI_Busy;
     }
     if (Loc_enuSPI_Error_Status == SPI_OK && Ref_strSPI_cfg == nullptr)
     {
@@ -186,6 +186,22 @@ SPI_Error_Status_t SPI_enuInit(SPI_No_t Copy_enuSPI_No, SPI_cfg_t *Ref_strSPI_cf
     }
     if (Loc_enuSPI_Error_Status == SPI_OK)
     {
+        Clear_Mask(SPIS[Copy_enuSPI_No]->SPI_CR1,SPI_CR1_MASK);
+        u32 Loc_u32SPI_CR1 =0UL;
+        Set_Bit(Loc_u32SPI_CR1,Ref_strSPI_cfg->CPHA);
+        Set_Bit(Loc_u32SPI_CR1,Ref_strSPI_cfg->CPOL);
+        Set_Bit(Loc_u32SPI_CR1,Ref_strSPI_cfg->MSTR);
+        Set_Mask(Loc_enuSPI_Error_Status,Masking_Value(Ref_strSPI_cfg->BR,SPI_CR1_BR));
+        Set_Bit(Loc_enuSPI_Error_Status,Ref_strSPI_cfg->LSBFIRST);
+        switch(Ref_strSPI_cfg->SPI_NSS_Mode)
+        {
+            case SPI_NSS_Software:
+            break;
+            //case SPI
+        }
+
+        Set_Bit(SPIS[Copy_enuSPI_No]->SPI_CR1,SPI_CR1_SPE);
+
     }
 
     return Loc_enuSPI_Error_Status;
