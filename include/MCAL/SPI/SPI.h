@@ -1,5 +1,6 @@
 #ifndef SPI_H
 #define SPI_H
+#include "STD_types.h"
 
 typedef enum{
     SPI_OK,
@@ -15,6 +16,7 @@ typedef enum{
     SPI_InvalidLSBFIRST,
     SPI_InvalidCRC,
     SPI_InvalidSPI_NSS_Mode,
+    SPI_InvalidTransmiteData,
 }SPI_Error_Status_t;
 
 typedef enum{
@@ -87,5 +89,6 @@ typedef void(* ptr2func)(void);
 
 SPI_Error_Status_t SPI_enuInit(SPI_No_t Copy_enuSPI_No, SPI_cfg_t * Ref_strSPI_cfg);
 SPI_Error_Status_t SPI_enuSetCbf(SPI_No_t Copy_enuSPI_No, ptr2func Ref_SPICbf);
+SPI_Error_Status_t SPI_enuSendRecieve(SPI_No_t Copy_enuSPI_No, u16 Copy_u16TxData, u16 *Ref_u16RxData);
 
 #endif

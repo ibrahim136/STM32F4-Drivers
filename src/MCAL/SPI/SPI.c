@@ -1,4 +1,3 @@
-#include "rcc.h"
 #include "SPI_priv.h"
 #include "SPI.h"
 
@@ -234,7 +233,7 @@ static ptr2func SPI_Cbf[SPI_Count] = {nullptr};
 SPI_Error_Status_t SPI_enuSetCbf(SPI_No_t Copy_enuSPI_No, ptr2func Ref_SPICbf)
 {
     SPI_Error_Status_t Loc_enuSPI_Error_Status = check_SPI_no(Copy_enuSPI_No);
-    if (Loc_enuSPI_Error_Status == SPI_OK&& Ref_SPICbf == nullptr)
+    if (Loc_enuSPI_Error_Status == SPI_OK && Ref_SPICbf == nullptr)
     {
         Loc_enuSPI_Error_Status = SPI_InvalidPtr;
     }
@@ -243,4 +242,72 @@ SPI_Error_Status_t SPI_enuSetCbf(SPI_No_t Copy_enuSPI_No, ptr2func Ref_SPICbf)
         SPI_Cbf[Copy_enuSPI_No] = Ref_SPICbf;
     }
     return Loc_enuSPI_Error_Status;
+}
+
+static u16 *u16RxData[SPI_Count] = {nullptr};
+
+typedef enum
+{
+    SPI_IdleState,
+    SPI_BusyState
+} SPI_State_t;
+
+static SPI_State_t SPI_States[SPI_Count] = {SPI_IdleState};
+
+SPI_Error_Status_t SPI_enuSendRecieve(SPI_No_t Copy_enuSPI_No, u16 Copy_u16TxData, u16 *Ref_u16RxData)
+{
+    SPI_Error_Status_t Loc_enuSPI_Error_Status = check_SPI_no(Copy_enuSPI_No);
+    if (Loc_enuSPI_Error_Status == SPI_OK && (SPI_States[Copy_enuSPI_No] == SPI_BusyState || Get_bit(SPIS[Copy_enuSPI_No]->SPI_SR, SPI_SR_BSY)))
+    {
+        Loc_enuSPI_Error_Status = SPI_Busy;
+    }
+    if (Loc_enuSPI_Error_Status == SPI_OK && (Get_bit(SPIS[Copy_enuSPI_No]->SPI_CR1, SPI_CR1_DFF) == _8_bit) && Get_Mask(Copy_u16TxData, MSB_8Bits_Of16bit))
+    {
+        Loc_enuSPI_Error_Status = SPI_InvalidTransmiteData;
+    }
+    if (Loc_enuSPI_Error_Status == SPI_OK)
+    {
+        SPI_States[Copy_enuSPI_No] = SPI_BusyState;
+        u16RxData[Copy_enuSPI_No] = Ref_u16RxData;
+        SPIS[Copy_enuSPI_No]->SPI_DR = Copy_u16TxData;
+        Set_Bit(SPIS[Copy_enuSPI_No]->SPI_CR2, SPI_CR2_RXNEIE);
+    }
+    return Loc_enuSPI_Error_Status;
+}
+
+static inline void SPI_IQRHandler(SPI_No_t Copy_enuSPINo)
+{
+    if (Get_bit(SPIS[Copy_enuSPINo]->SPI_CR2, SPI_CR2_RXNEIE) && Get_bit(SPIS[Copy_enuSPINo]->SPI_SR, SPI_SR_RXNE))
+    {
+        Clear_Bit(SPIS[Copy_enuSPINo]->SPI_CR2, SPI_CR2_RXNEIE);
+        if (u16RxData[Copy_enuSPINo] != nullptr)
+        {
+            *u16RxData[Copy_enuSPINo] = SPIS[Copy_enuSPINo]->SPI_DR;
+            u16RxData[Copy_enuSPINo] = nullptr;
+        }
+        else
+        {
+            SPIS[Copy_enuSPINo]->SPI_DR;
+        }
+        SPI_States[Copy_enuSPINo] = SPI_IdleState;
+        if (SPI_Cbf[Copy_enuSPINo] != nullptr)
+            SPI_Cbf[Copy_enuSPINo]();
+    }
+}
+
+void SPI1_IRQHandler(void)
+{
+    SPI_IQRHandler(SPI_1);
+}
+void SPI2_IRQHandler(void)
+{
+    SPI_IQRHandler(SPI_2);
+}
+void SPI3_IRQHandler(void)
+{
+    SPI_IQRHandler(SPI_3);
+}
+void SPI4_IRQHandler(void)
+{
+    SPI_IQRHandler(SPI_4);
 }

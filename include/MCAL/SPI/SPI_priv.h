@@ -61,4 +61,8 @@ typedef struct{
 
 
 
+
+#define FULL_u8 (0xFFUL)
+#define MSB_8Bits_Of16bit (0xFF00UL)
+
 #endif
