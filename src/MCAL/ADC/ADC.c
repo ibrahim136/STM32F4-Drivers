@@ -61,6 +61,34 @@ static inline ADC_Error_Status_t check_Data_Alignment(Data_Alignment_t Copy_enuD
     return Loc_enuADC_Error_Status;
 }
 
+static inline ADC_Error_Status_t check_Conversion_Mode(CONT_t Copy_Conversion_Mode)
+{
+    ADC_Error_Status_t Loc_enuADC_Error_Status = ADC_OK;
+    switch (Copy_Conversion_Mode)
+    {
+    case Single_conversion_mode ... Continuous_conversion_mode:
+        break;
+    default:
+        Loc_enuADC_Error_Status = ADC_InvalidConversion_Mode;
+        break;
+    }
+    return Loc_enuADC_Error_Status;
+}
+
+static inline ADC_Error_Status_t check_ADCPRE(ADCPRE_t Copy_ADCPRE)
+{
+    ADC_Error_Status_t Loc_enuADC_Error_Status = ADC_OK;
+    switch (Copy_ADCPRE)
+    {
+    case PCLK2_by_2 ... PCLK2_by_8:
+        break;
+    default:
+        Loc_enuADC_Error_Status = ADC_InvalidADCPRE;
+        break;
+    }
+    return Loc_enuADC_Error_Status;
+}
+
 static inline ADC_Error_Status_t check_ADC_cfg(ADC_cfg_t * const Ref_strADC_cfg)
 {
     ADC_Error_Status_t Loc_enuADC_Error_Status = check_ADC_No(Ref_strADC_cfg->ADC_No);
@@ -74,6 +102,12 @@ static inline ADC_Error_Status_t check_ADC_cfg(ADC_cfg_t * const Ref_strADC_cfg)
     }
     if (Loc_enuADC_Error_Status == ADC_OK){
         Loc_enuADC_Error_Status = check_Data_Alignment(Ref_strADC_cfg->Data_Alignment);
+    }
+    if (Loc_enuADC_Error_Status == ADC_OK){
+        Loc_enuADC_Error_Status = check_Conversion_Mode(Ref_strADC_cfg->Conversion_Mode);
+    }
+    if (Loc_enuADC_Error_Status == ADC_OK){
+        Loc_enuADC_Error_Status = check_ADCPRE(Ref_strADC_cfg->ADCPRE);
     }
     if (Loc_enuADC_Error_Status == ADC_OK){
         
@@ -98,21 +132,32 @@ ADC_Error_Status_t ADC_enuInit(ADC_cfg_t * const Ref_strADC_cfg)
         Clear_Mask(ADCS[Ref_strADC_cfg->ADC_No]->ADC_SR,ADC_SR_MASK);
         //configure CR1
         u32 Loc_u32ADC_CR1 = ADCS[Ref_strADC_cfg->ADC_No]->ADC_CR1;
-        Clear_Mask(Loc_u32ADC_CR1,ADC_CR1_RES_MASK);
+        Clear_Mask(Loc_u32ADC_CR1,ADC_CR1_MASK);
         Set_Mask(Loc_u32ADC_CR1,Masking_Value(Ref_strADC_cfg->Resolution,ADC_CR1_RES));
-        Clear_Bit(Loc_u32ADC_CR1,ADC_CR1_EOCIE);
         Set_Mask(Loc_u32ADC_CR1,Masking_Value(Ref_strADC_cfg->EOCIE,ADC_CR1_EOCIE));
+        
 
         ADCS[Ref_strADC_cfg->ADC_No]->ADC_CR1= Loc_u32ADC_CR1;
         
         //configure CR2
         u32 Loc_u32ADC_CR2 = ADCS[Ref_strADC_cfg->ADC_No]->ADC_CR2;
-        Clear_Bit(Loc_u32ADC_CR2,ADC_CR2_ALIGN);
+        Clear_Mask(Loc_u32ADC_CR2,ADC_CR2_MASK);
         Set_Mask(Loc_u32ADC_CR2,Masking_Value(Ref_strADC_cfg->Data_Alignment,ADC_CR2_ALIGN));
+        Set_Mask(Loc_u32ADC_CR2,Masking_Value(Ref_strADC_cfg->Conversion_Mode,ADC_CR2_CONT));
+        
+        
+        
+        
         
         ADCS[Ref_strADC_cfg->ADC_No]->ADC_CR2= Loc_u32ADC_CR2;
+        
+        
+        //Configure CCR
+        u32 Loc_u32ADC_CCR = *ADC_CCR;
+        Clear_Mask(Loc_u32ADC_CCR,ADC_CCR_MASK);
+        Set_Mask(Loc_u32ADC_CCR,Masking_Value(Ref_strADC_cfg->ADCPRE,ADC_CCR_ADCPRE));
 
-
+        *ADC_CCR = Loc_u32ADC_CCR;
         //set ADC ON back
         Set_Bit(ADCS[Ref_strADC_cfg->ADC_No]->ADC_CR2,ADC_CR2_ADCON);
     }

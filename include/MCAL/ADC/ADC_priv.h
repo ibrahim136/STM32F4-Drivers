@@ -35,12 +35,16 @@ typedef struct{
 #define ADC_CR1_EOCIE 5
 // ADC_CR1 Masks
 #define ADC_CR1_RES_MASK (0x3UL<<ADC_CR1_RES)
+#define ADC_CR1_MASK (0x7C0FFE0UL)
+
 
 
 // ADC_CR2 bits
 #define ADC_CR2_ADCON 0
 #define ADC_CR2_CONT 1
 #define ADC_CR2_ALIGN 11
+// ADC_CR2 Masks
+#define ADC_CR2_MASK (0x7F7F0F03UL)
 
 
 // ADC_CCR bits
@@ -48,6 +52,7 @@ typedef struct{
 #define ADC_CCR_TSVREFE 23
 // ADC_CCR Masks
 #define ADC_CCR_ADCPRE_MASK (0x3UL<<ADC_CCR_ADCPRE)
+#define ADC_CCR_MASK (0xC30000UL)
 
 
 // ADC_SR bits
