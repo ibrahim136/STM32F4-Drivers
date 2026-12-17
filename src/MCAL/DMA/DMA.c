@@ -45,6 +45,19 @@ static inline DMA_Error_Status_t check_ChannelNo(Channel_No_t Copy_enuChannel_No
     return Loc_enuDMA_Error_Status;
 }
 
+static inline DMA_Error_Status_t check_CIRC(CIRC_t Copy_enuCIRC)
+{
+    DMA_Error_Status_t Loc_enuDMA_Error_Status = DMA_OK;
+    switch (Copy_enuCIRC)
+    {
+    case CIRC_Disable ... CIRC_Enable:
+        break;
+    default:
+        Loc_enuDMA_Error_Status = DMA_InvalidCIRC;
+    }
+    return Loc_enuDMA_Error_Status;
+}
+
 typedef enum
 {
     Stream_Not_StreamConfigured,
@@ -67,6 +80,11 @@ static inline DMA_Error_Status_t check_StreamCount(DMA_cfg_t *Ref_strDMAcfg)
         else if (arr[Ref_strDMAcfg->Streams_cfg[i]->Stream_No] == Stream_Configured)
         {
             Loc_enuDMA_Error_Status = DMA_StreamsDuplicated;
+            break;
+        }
+        Loc_enuDMA_Error_Status = check_CIRC(Ref_strDMAcfg->Streams_cfg[i]->CIRC);
+        if (Loc_enuDMA_Error_Status != DMA_OK)
+        {
             break;
         }
         arr[Ref_strDMAcfg->Streams_cfg[i]->Stream_No] = Stream_Configured;
@@ -148,6 +166,7 @@ static inline DMA_Error_Status_t Configure_Streams(DMA_No_t Copy_enuDMA_No, DMA_
             Set_Mask(Loc_SxCR, Masking_Value(Ref_strDMAcfg->Streams_cfg[i]->PSIZE, DMA_SxCR_PSIZE));
             Set_Mask(Loc_SxCR, Masking_Value(Ref_strDMAcfg->Streams_cfg[i]->MSIZE, DMA_SxCR_MSIZE));
             Set_Mask(Loc_SxCR, Masking_Value(Ref_strDMAcfg->Streams_cfg[i]->PL, DMA_SxCR_PL));
+            Set_Mask(Loc_SxCR, Masking_Value(Ref_strDMAcfg->Streams_cfg[i]->CIRC, DMA_SxCR_CIRC));
 
             Set_Mask(DMAS[Copy_enuDMA_No]->DMA_Streams[Ref_strDMAcfg->Streams_cfg[i]->Stream_No].SxCR, Loc_SxCR);
         }

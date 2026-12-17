@@ -47,7 +47,7 @@ typedef struct {
 #define DMA_SxCR_PSIZE (11)
 #define DMA_SxCR_MSIZE (13)
 #define DMA_SxCR_PL (16)
-
+#define DMA_SxCR_CIRC (8)
 
 //DMA_SxCR MASK
 #define SxCR_MASK (0xFEFFFFEUL)

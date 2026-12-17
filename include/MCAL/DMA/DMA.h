@@ -13,6 +13,7 @@ typedef enum
     DMA_InvalidStream_No,
     DMA_InvalidChannel_No,
     DMA_InvalidNumberOfStreams,
+    DMA_InvalidCIRC,
     DMA_StreamsDuplicated,
     DMA_MemToMemUnavailable,
     DMA_MemToMemIsDMA_PFCTRL,
@@ -105,6 +106,11 @@ typedef enum
     Very_high
 } PL_t;
 
+typedef enum{
+    CIRC_Disable,
+    CIRC_Enable
+}CIRC_t;
+
 typedef struct
 {
     Stream_No_t Stream_No;
@@ -117,6 +123,7 @@ typedef struct
     PSIZE_t PSIZE;
     MSIZE_t MSIZE;
     PL_t PL;
+    CIRC_t CIRC;
 } Stream_cfg_t;
 
 typedef struct
