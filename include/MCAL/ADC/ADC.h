@@ -6,6 +6,8 @@
 #define Regular_Channels_Count (16)
 #define Injected_Channels_Count (4)
 
+typedef void (*ptr2fn) (void);
+
 typedef enum
 {
     ADC_OK,
@@ -32,8 +34,14 @@ typedef enum
 
     ADC_NotInitialized,
     ADC_NoRegularChannels,
+    ADC_RegularBusy,
+    ADC_InjectedBusy,
     ADC_NoInjectedChannels,
-    ADC_InvalidStartWithInjectedAuto
+    ADC_InvalidStartWithInjectedAuto,
+
+    ADC_RegularAlreadyStop,
+    ADC_InjectedAlreadyStop
+
 
 } ADC_Error_Status_t;
 
@@ -136,4 +144,12 @@ typedef struct{
 ADC_Error_Status_t ADC_enuInit(ADC_cfg_t* Ref_strADC_cfg);
 ADC_Error_Status_t ADC_enuStartRegularConversion(ADC_No_t Copy_enuADC_No);
 ADC_Error_Status_t ADC_enuStartInjectedConversion(ADC_No_t Copy_enuADC_No);
+ADC_Error_Status_t ADC_enuStopRegularConversion(ADC_No_t Copy_enuADC_No);
+ADC_Error_Status_t ADC_enuStopInjectedConversion(ADC_No_t Copy_enuADC_No);
+ADC_Error_Status_t ADC_enuGetRegularData(ADC_No_t Copy_enuADC_No, Channel_No_t Copy_enuChannel_No, u16 *Ref_u16Data);
+ADC_Error_Status_t ADC_enuGetInjectedData(ADC_No_t Copy_enuADC_No, Channel_No_t Copy_enuChannel_No, u16 *Ref_u16Data);
+ADC_Error_Status_t ADC_enuSetRegularCallBack(ADC_No_t Copy_enuADC_No, ptr2fn Ref_CallBack);
+ADC_Error_Status_t ADC_enuSetInjectedCallBack(ADC_No_t Copy_enuADC_No, ptr2fn Ref_CallBack);
+
+void ADC_vRunnable(void); //providing runnable to be used in HAL or APP layer
 #endif

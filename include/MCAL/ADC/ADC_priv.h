@@ -94,5 +94,6 @@ typedef struct{
 #define ADC_JSQR_JSQ_MASK (0x1FUL)
 #define ADC_JSQR_JSQ_bit_size (5)
 
+#define Left_Shift(reg,value) ((reg)>>= 4+value*2)
 
 #endif

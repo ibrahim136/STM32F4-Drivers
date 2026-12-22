@@ -12,16 +12,18 @@ typedef enum
     Init_Done
 } Init_State_t;
 
-typedef enum{
-    Regualr_Avaliable,
-    Regualr_Busy
-}Regular_Conv_State_t;
+typedef enum
+{
+    Avaliable,
+    Busy
+} Conv_State_t;
 
 static ADC_cfg_t ADCS_cfg[ADC_Count] = {0};
 static Init_State_t Init_State[ADC_Count] = {0};
 static u8 Regular_Current_Idx[ADC_Count] = {0};
 static u16 Regular_Data[ADC_Count][Regular_Channels_Count] = {0};
-static Regular_Conv_State_t Regular_Conv_State[ADC_Count] = {0};
+static Conv_State_t Regular_Conv_State[ADC_Count] = {0};
+static Conv_State_t Injected_Conv_State[ADC_Count] = {0};
 static u16 Injected_Data[ADC_Count][Injected_Channels_Count] = {0};
 
 static inline ADC_Error_Status_t check_ADC_No(ADC_No_t Copy_enuADC_No)
@@ -462,7 +464,6 @@ ADC_Error_Status_t ADC_enuInit(ADC_cfg_t *const Ref_strADC_cfg)
     return Loc_enuADC_Error_Status;
 }
 
-
 ADC_Error_Status_t ADC_enuStartRegularConversion(ADC_No_t Copy_enuADC_No)
 {
     ADC_Error_Status_t Loc_enuADC_Error_Status = check_ADC_No(Copy_enuADC_No);
@@ -471,6 +472,10 @@ ADC_Error_Status_t ADC_enuStartRegularConversion(ADC_No_t Copy_enuADC_No)
     {
         Loc_enuADC_Error_Status = ADC_NotInitialized;
     }
+    if (Loc_enuADC_Error_Status == ADC_OK && Regular_Conv_State[Copy_enuADC_No] == Busy)
+    {
+        Loc_enuADC_Error_Status = ADC_RegularBusy;
+    }
     if (Loc_enuADC_Error_Status == ADC_OK && ADCS_cfg[Copy_enuADC_No].Regular_Num_Of_Channels == 0)
     {
         Loc_enuADC_Error_Status = ADC_NoRegularChannels;
@@ -478,6 +483,7 @@ ADC_Error_Status_t ADC_enuStartRegularConversion(ADC_No_t Copy_enuADC_No)
     if (Loc_enuADC_Error_Status == ADC_OK)
     {
         Set_Bit(ADCS[Copy_enuADC_No]->ADC_CR2, ADC_CR2_SWSTART);
+        Regular_Conv_State[Copy_enuADC_No] = Busy;
     }
 
     return Loc_enuADC_Error_Status;
@@ -491,6 +497,10 @@ ADC_Error_Status_t ADC_enuStartInjectedConversion(ADC_No_t Copy_enuADC_No)
     {
         Loc_enuADC_Error_Status = ADC_NotInitialized;
     }
+    if (Loc_enuADC_Error_Status == ADC_OK && Injected_Conv_State[Copy_enuADC_No] == Busy)
+    {
+        Loc_enuADC_Error_Status = ADC_InjectedBusy;
+    }
     if (Loc_enuADC_Error_Status == ADC_OK && ADCS_cfg[Copy_enuADC_No].Injected_Num_Of_Channels == 0)
     {
         Loc_enuADC_Error_Status = ADC_NoInjectedChannels;
@@ -502,7 +512,287 @@ ADC_Error_Status_t ADC_enuStartInjectedConversion(ADC_No_t Copy_enuADC_No)
     if (Loc_enuADC_Error_Status == ADC_OK)
     {
         Set_Bit(ADCS[Copy_enuADC_No]->ADC_CR2, ADC_CR2_JSWSTART);
+        Injected_Conv_State[Copy_enuADC_No] = Busy;
     }
 
     return Loc_enuADC_Error_Status;
+}
+
+enum
+{
+    Flag_Not_Active,
+    Flag_Active
+};
+
+void ADC_vRunnable(void)
+{
+    for (u8 Loc_u8ADC = 0; Loc_u8ADC < ADC_Count; Loc_u8ADC++)
+    {
+        if (ADCS_cfg[Loc_u8ADC].ADC_Reading_MODE == ADC_MODE_Runnable && Init_State[Loc_u8ADC] == Init_Done)
+        {
+            if (Regular_Conv_State[Loc_u8ADC] == Busy && Get_bit(ADCS[Loc_u8ADC]->ADC_SR, ADC_SR_EOC) == Flag_Active)
+            {
+                Regular_Data[Loc_u8ADC][Regular_Current_Idx[Loc_u8ADC]] = ADCS[Loc_u8ADC]->ADC_DR;
+                if (ADCS_cfg[Loc_u8ADC].Data_Alignment == Left_Alignment)
+                {
+                    switch (ADCS_cfg[Loc_u8ADC].Resolution)
+                    {
+                    case _12_Bit_:
+                        Left_Shift(Regular_Data[Loc_u8ADC][Regular_Current_Idx[Loc_u8ADC]], _12_Bit_);
+                        break;
+                    case _10_Bit_:
+                        Left_Shift(Regular_Data[Loc_u8ADC][Regular_Current_Idx[Loc_u8ADC]], _10_Bit_);
+                        break;
+                    case _8_Bit_:
+                        Left_Shift(Regular_Data[Loc_u8ADC][Regular_Current_Idx[Loc_u8ADC]], _8_Bit_);
+                        break;
+                    default:
+                        Regular_Data[Loc_u8ADC][Regular_Current_Idx[Loc_u8ADC]] = Shift_Right(Regular_Data[Loc_u8ADC][Regular_Current_Idx[Loc_u8ADC]], 2);
+                        break;
+                    }
+                }
+                Regular_Current_Idx[Loc_u8ADC] = (Regular_Current_Idx[Loc_u8ADC] + 1) % ADCS_cfg[Loc_u8ADC].Regular_Num_Of_Channels;
+                Set_Bit(ADCS[Loc_u8ADC]->ADC_CR2, ADC_CR2_SWSTART);
+            }
+            if (Injected_Conv_State[Loc_u8ADC] == Busy && Get_bit(ADCS[Loc_u8ADC]->ADC_SR, ADC_SR_JEOC) == Flag_Active)
+            {
+                for (u8 i = 0; i < ADCS_cfg[Loc_u8ADC].Injected_Num_Of_Channels; i++)
+                {
+                    switch (i)
+                    {
+                    case 0:
+                        Injected_Data[Loc_u8ADC][i] = ADCS[Loc_u8ADC]->ADC_JDR1;
+                        break;
+                    case 1:
+                        Injected_Data[Loc_u8ADC][i] = ADCS[Loc_u8ADC]->ADC_JDR2;
+                        break;
+                    case 2:
+                        Injected_Data[Loc_u8ADC][i] = ADCS[Loc_u8ADC]->ADC_JDR3;
+                        break;
+                    default:
+                        Injected_Data[Loc_u8ADC][i] = ADCS[Loc_u8ADC]->ADC_JDR4;
+                        break;
+                    }
+                }
+                Clear_Bit(ADCS[Loc_u8ADC]->ADC_SR, ADC_SR_JEOC);
+                Set_Bit(ADCS[Loc_u8ADC]->ADC_CR2, ADC_CR2_JSWSTART);
+            }
+        }
+    }
+}
+
+ADC_Error_Status_t ADC_enuStopRegularConversion(ADC_No_t Copy_enuADC_No)
+{
+    ADC_Error_Status_t Loc_enuADC_Error_Status = check_ADC_No(Copy_enuADC_No);
+    if (Loc_enuADC_Error_Status == ADC_OK && Init_State[Copy_enuADC_No] != Init_Done)
+    {
+        Loc_enuADC_Error_Status = ADC_NotInitialized;
+    }
+    if (Loc_enuADC_Error_Status == ADC_OK && Regular_Conv_State[Copy_enuADC_No] == Avaliable)
+    {
+        Loc_enuADC_Error_Status = ADC_RegularAlreadyStop;
+    }
+    if (Loc_enuADC_Error_Status == ADC_OK)
+    {
+        Regular_Conv_State[Copy_enuADC_No] = Avaliable;
+        Regular_Current_Idx[Copy_enuADC_No] = 0;
+    }
+    return Loc_enuADC_Error_Status;
+}
+
+ADC_Error_Status_t ADC_enuStopInjectedConversion(ADC_No_t Copy_enuADC_No)
+{
+    ADC_Error_Status_t Loc_enuADC_Error_Status = check_ADC_No(Copy_enuADC_No);
+    if (Loc_enuADC_Error_Status == ADC_OK && Init_State[Copy_enuADC_No] != Init_Done)
+    {
+        Loc_enuADC_Error_Status = ADC_NotInitialized;
+    }
+    if (Loc_enuADC_Error_Status == ADC_OK && Injected_Conv_State[Copy_enuADC_No] == Avaliable)
+    {
+        Loc_enuADC_Error_Status = ADC_InjectedAlreadyStop;
+    }
+    if (Loc_enuADC_Error_Status == ADC_OK)
+    {
+        Injected_Conv_State[Copy_enuADC_No] = Avaliable;
+    }
+    return Loc_enuADC_Error_Status;
+}
+
+ADC_Error_Status_t ADC_enuGetRegularData(ADC_No_t Copy_enuADC_No, Channel_No_t Copy_enuChannel_No, u16 *Ref_u16Data)
+{
+    ADC_Error_Status_t Loc_enuADC_Error_Status = check_ADC_No(Copy_enuADC_No);
+    if (Loc_enuADC_Error_Status == ADC_OK)
+    {
+        Loc_enuADC_Error_Status = check_Channel_No(Copy_enuChannel_No);
+    }
+    if (Loc_enuADC_Error_Status == ADC_OK && Ref_u16Data == nullptr)
+    {
+        Loc_enuADC_Error_Status = ADC_InvalidPtr;
+    }
+    if (Loc_enuADC_Error_Status == ADC_OK && Init_State[Copy_enuADC_No] != Init_Done)
+    {
+        Loc_enuADC_Error_Status = ADC_NotInitialized;
+    }
+    if (Loc_enuADC_Error_Status == ADC_OK)
+    {
+        u8 Loc_u8foundflag = 0;
+        for (u8 i = 0; i < ADCS_cfg[Copy_enuADC_No].Regular_Num_Of_Channels; i++)
+        {
+            if (ADCS_cfg[Copy_enuADC_No].Regular_Channels_cfg[i].Channel_No == Copy_enuChannel_No)
+            {
+                *Ref_u16Data = Regular_Data[Copy_enuADC_No][i];
+                Loc_u8foundflag = 1;
+                break;
+            }
+        }
+        if (!Loc_u8foundflag)
+        {
+            Loc_enuADC_Error_Status = ADC_InvalidChannel_No;
+        }
+    }
+
+    return Loc_enuADC_Error_Status;
+}
+
+ADC_Error_Status_t ADC_enuGetInjectedData(ADC_No_t Copy_enuADC_No, Channel_No_t Copy_enuChannel_No, u16 *Ref_u16Data)
+{
+    ADC_Error_Status_t Loc_enuADC_Error_Status = check_ADC_No(Copy_enuADC_No);
+    if (Loc_enuADC_Error_Status == ADC_OK)
+    {
+        Loc_enuADC_Error_Status = check_Channel_No(Copy_enuChannel_No);
+    }
+    if (Loc_enuADC_Error_Status == ADC_OK && Ref_u16Data == nullptr)
+    {
+        Loc_enuADC_Error_Status = ADC_InvalidPtr;
+    }
+    if (Loc_enuADC_Error_Status == ADC_OK && Init_State[Copy_enuADC_No] != Init_Done)
+    {
+        Loc_enuADC_Error_Status = ADC_NotInitialized;
+    }
+    if (Loc_enuADC_Error_Status == ADC_OK)
+    {
+        u8 Loc_u8foundflag = 0;
+        for (u8 i = 0; i < ADCS_cfg[Copy_enuADC_No].Injected_Num_Of_Channels; i++)
+        {
+            if (ADCS_cfg[Copy_enuADC_No].Injected_Channels_cfg[i].Channel_No == Copy_enuChannel_No)
+            {
+                *Ref_u16Data = Injected_Data[Copy_enuADC_No][i];
+                Loc_u8foundflag = 1;
+                break;
+            }
+        }
+        if (!Loc_u8foundflag)
+        {
+            Loc_enuADC_Error_Status = ADC_InvalidChannel_No;
+        }
+    }
+
+    return Loc_enuADC_Error_Status;
+}
+
+static ptr2fn Regular_CallBack[ADC_Count] = {nullptr};
+static ptr2fn Injected_CallBack[ADC_Count] = {nullptr};
+
+ADC_Error_Status_t ADC_enuSetRegularCallBack(ADC_No_t Copy_enuADC_No, ptr2fn Ref_CallBack)
+{
+    ADC_Error_Status_t Loc_enuADC_Error_Status = check_ADC_No(Copy_enuADC_No);
+    if (Loc_enuADC_Error_Status == ADC_OK && Ref_CallBack == nullptr)
+    {
+        Loc_enuADC_Error_Status = ADC_InvalidPtr;
+    }
+    if (Loc_enuADC_Error_Status == ADC_OK)
+    {
+        Regular_CallBack[Copy_enuADC_No] = Ref_CallBack;
+    }
+    return Loc_enuADC_Error_Status;
+}
+
+ADC_Error_Status_t ADC_enuSetInjectedCallBack(ADC_No_t Copy_enuADC_No, ptr2fn Ref_CallBack)
+{
+    ADC_Error_Status_t Loc_enuADC_Error_Status = check_ADC_No(Copy_enuADC_No);
+    if (Loc_enuADC_Error_Status == ADC_OK && Ref_CallBack == nullptr)
+    {
+        Loc_enuADC_Error_Status = ADC_InvalidPtr;
+    }
+    if (Loc_enuADC_Error_Status == ADC_OK)
+    {
+        Injected_CallBack[Copy_enuADC_No] = Ref_CallBack;
+    }
+    return Loc_enuADC_Error_Status;
+}
+
+void ADC_IRQHandler(void)
+{
+    for (u8 Loc_u8ADC = 0; Loc_u8ADC < ADC_Count; Loc_u8ADC++)
+    {
+        if (Init_State[Loc_u8ADC] == Init_Done && ADCS_cfg[Loc_u8ADC].ADC_Reading_MODE != ADC_MODE_Runnable)
+        {
+            if (ADCS_cfg[Loc_u8ADC].ADC_Reading_MODE == ADC_MODE_Interrupt &&
+                Regular_Conv_State[Loc_u8ADC] == Busy &&
+                Get_bit(ADCS[Loc_u8ADC]->ADC_SR, ADC_SR_EOC) == Flag_Active)
+            {
+                Regular_Data[Loc_u8ADC][Regular_Current_Idx[Loc_u8ADC]] = ADCS[Loc_u8ADC]->ADC_DR;
+                if (ADCS_cfg[Loc_u8ADC].Data_Alignment == Left_Alignment)
+                {
+                    switch (ADCS_cfg[Loc_u8ADC].Resolution)
+                    {
+                    case _12_Bit_:
+                        Left_Shift(Regular_Data[Loc_u8ADC][Regular_Current_Idx[Loc_u8ADC]], _12_Bit_);
+                        break;
+                    case _10_Bit_:
+                        Left_Shift(Regular_Data[Loc_u8ADC][Regular_Current_Idx[Loc_u8ADC]], _10_Bit_);
+                        break;
+                    case _8_Bit_:
+                        Left_Shift(Regular_Data[Loc_u8ADC][Regular_Current_Idx[Loc_u8ADC]], _8_Bit_);
+                        break;
+                    default:
+                        Regular_Data[Loc_u8ADC][Regular_Current_Idx[Loc_u8ADC]] = Shift_Right(Regular_Data[Loc_u8ADC][Regular_Current_Idx[Loc_u8ADC]], 2);
+                        break;
+                    }
+                }
+                Regular_Current_Idx[Loc_u8ADC] = (Regular_Current_Idx[Loc_u8ADC] + 1) % ADCS_cfg[Loc_u8ADC].Regular_Num_Of_Channels;
+                Set_Bit(ADCS[Loc_u8ADC]->ADC_CR2, ADC_CR2_SWSTART);
+
+                if (Regular_CallBack[Loc_u8ADC] != nullptr)
+                {
+                    Regular_CallBack[Loc_u8ADC]();
+                }
+            }
+
+
+            if ((Injected_Conv_State[Loc_u8ADC] == Busy || ADCS_cfg[Loc_u8ADC].Injected_Auto == Injected_Auto_Enable) &&
+                Get_bit(ADCS[Loc_u8ADC]->ADC_SR, ADC_SR_JEOC) == Flag_Active)
+            {
+                for (u8 i = 0; i < ADCS_cfg[Loc_u8ADC].Injected_Num_Of_Channels; i++)
+                {
+                    switch (i)
+                    {
+                    case 0:
+                        Injected_Data[Loc_u8ADC][i] = ADCS[Loc_u8ADC]->ADC_JDR1;
+                        break;
+                    case 1:
+                        Injected_Data[Loc_u8ADC][i] = ADCS[Loc_u8ADC]->ADC_JDR2;
+                        break;
+                    case 2:
+                        Injected_Data[Loc_u8ADC][i] = ADCS[Loc_u8ADC]->ADC_JDR3;
+                        break;
+                    default:
+                        Injected_Data[Loc_u8ADC][i] = ADCS[Loc_u8ADC]->ADC_JDR4;
+                        break;
+                    }
+                }
+                Clear_Bit(ADCS[Loc_u8ADC]->ADC_SR, ADC_SR_JEOC);
+
+                if (ADCS_cfg[Loc_u8ADC].Injected_Auto != Injected_Auto_Enable && Injected_Conv_State[Loc_u8ADC] == Busy)
+                {
+                    Set_Bit(ADCS[Loc_u8ADC]->ADC_CR2, ADC_CR2_JSWSTART);
+                }
+
+                if (Injected_CallBack[Loc_u8ADC] != nullptr)
+                {
+                    Injected_CallBack[Loc_u8ADC]();
+                }
+            }
+        }
+    }
 }

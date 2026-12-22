@@ -1,90 +1,120 @@
 #include "STD_types.h"
-#include "Bit_math.h"
 #include "rcc.h"
 #include "GPIO.h"
 #include "NVIC.h"
-#include "SPI.h"
+#include "Sched.h"
+#include "ADC.h"
 
-static volatile u8 g_u8SpiDoneFlag = 0;
+static volatile u16 g_u16ADC_Val = 0;
+static volatile u8  g_u8Duty     = 0;   /* 0 -> 10 */
+static volatile u8  g_u8PwmCnt   = 0;   /* 0 -> 9  */
 
-static void SPI1_Callback(void)
+/* Runnable 1: بتسحب قراءة الـ ADC وتحوّلها لنسبة إضاءة */
+static void App_UpdateDuty_Runnable(void)
 {
-    g_u8SpiDoneFlag = 1;
+    ADC_enuGetRegularData(ADC_1, Channel_0, (u16 *)&g_u16ADC_Val);
+    g_u8Duty = (u8)((g_u16ADC_Val * 10UL) / 4095UL);
+}
+
+/* Runnable 2: Software PWM بتشتغل كل 1 ms (Active High لليد الخارجية) */
+static void App_SoftPWM_Runnable(void)
+{
+    if (g_u8PwmCnt < g_u8Duty)
+    {
+        GPIO_enuPinWrite(GPIO_PORTA, PIN1, PIN_HIGH); /* تنوّر */
+    }
+    else
+    {
+        GPIO_enuPinWrite(GPIO_PORTA, PIN1, PIN_LOW);  /* تطفي */
+    }
+
+    g_u8PwmCnt++;
+    if (g_u8PwmCnt >= 10)
+    {
+        g_u8PwmCnt = 0;
+    }
 }
 
 int main(void)
 {
-    u16 Loc_u16TxByte = 0xA5;
-    u16 Loc_u16RxByte = 0x00;
-
-    /* 1. Enable Clocks for GPIOA, GPIOC, and SPI1 */
+    /* 1. تفعيل الـ Clocks للـ GPIOA و ADC1 */
     RCC_enuCTRLPeripheral(Peripheral_GPIOA, Peripheral_Enable);
-    RCC_enuCTRLPeripheral(Peripheral_GPIOC, Peripheral_Enable);
-    RCC_enuCTRLPeripheral(Peripheral_SPI1, Peripheral_Enable);
+    RCC_enuCTRLPeripheral(Peripheral_ADC1, Peripheral_Enable);
 
-    /* 2. Configure On-Board LED (PC13 - Active Low, initially OFF = HIGH) */
-    PIN_PORT_Conf_t strLedPin = {
-        .PORT      = GPIO_PORTC,
-        .PIN       = PIN13,
-        .PIN_Mode  = Mode_General_Purpose_Output,
-        .PIN_Type  = Push_Pull,
+    /* 2. PA0 -> Analog (Potentiometer - Channel 0) */
+    PIN_PORT_Conf_t Loc_strADCPin = {
+        .PORT      = GPIO_PORTA,
+        .PIN       = PIN0,
+        .PIN_Mode  = Mode_Analog,
         .PIN_Speed = Low_Speed,
         .PIN_PUPD  = No_pull_up_pull_down,
-        .PIN_State = PIN_HIGH
-    };
-    GPIO_enuPinInit(&strLedPin);
-
-    /* 3. Configure SPI1 Pins: PA5 (SCK), PA6 (MISO), PA7 (MOSI) -> AF5 */
-    PIN_PORT_Conf_t strSpiPin = {
-        .PORT      = GPIO_PORTA,
-        .PIN_Mode  = Mode_Alternate_Function,
         .PIN_Type  = Push_Pull,
-        .PIN_Speed = Very_High_Speed,
-        .PIN_PUPD  = No_pull_up_pull_down,
-        .PIN_AF    = AF5,
+        .PIN_AF    = AF0,
         .PIN_State = PIN_LOW
     };
+    GPIO_enuPinInit(&Loc_strADCPin);
 
-    strSpiPin.PIN = PIN5; /* SCK */
-    GPIO_enuPinInit(&strSpiPin);
-
-    strSpiPin.PIN = PIN6; /* MISO */
-    GPIO_enuPinInit(&strSpiPin);
-
-    strSpiPin.PIN = PIN7; /* MOSI */
-    GPIO_enuPinInit(&strSpiPin);
-
-    /* 4. Configure SPI1 as Master, 8-bit, Software NSS */
-    SPI_cfg_t strSpiCfg = {
-        .MSTR         = Master_Mode,
-        .DFF          = _8_bit,
-        .CPHA         = read_at_first_transition,
-        .CPOL         = low_when_idle,
-        .BR           = fPCLK_16,
-        .LSBFIRST     = MSB_transmitted_first,
-        .CRC          = CRC_Disable,
-        .SPI_NSS_Mode = SPI_NSS_Hardware_Output
+    /* 3. PA1 -> Output (External LED) */
+    PIN_PORT_Conf_t Loc_strLEDPin = {
+        .PORT      = GPIO_PORTA,
+        .PIN       = PIN1,
+        .PIN_Mode  = Mode_General_Purpose_Output,
+        .PIN_Speed = Low_Speed,
+        .PIN_PUPD  = No_pull_up_pull_down,
+        .PIN_Type  = Push_Pull,
+        .PIN_AF    = AF0,
+        .PIN_State = PIN_LOW
     };
-    SPI_enuInit(SPI_1, &strSpiCfg);
+    GPIO_enuPinInit(&Loc_strLEDPin);
 
-    /* 5. Register Callback & Enable SPI1 IRQ in NVIC */
-    SPI_enuSetCbf(SPI_1, SPI1_Callback);
-    NVIC_enuEnableIRQ(NVIC_IRQ_SPI1);
+    /* 4. تهيئة ADC1 في وضع Runnable بقناة واحدة (Channel_0) */
+    ADC_cfg_t Loc_strADC_cfg = {
+        .ADC_No = ADC_1,
+        .Resolution = _12_Bit_,
+        .Data_Alignment = Right_Alignment,
+        .Conversion_Mode = Single_conversion_mode,
+        .ADCPRE = PCLK2_by_4,
+        .ADC_Reading_MODE = ADC_MODE_Runnable,
+        .Regular_Num_Of_Channels = 1,
+        .Regular_Channels_cfg = {
+            { .Channel_No = Channel_0, .Channel_Sampling_Time = _84_cycles }
+        },
+        .Injected_Num_Of_Channels = 0,
+        .Injected_Auto = Injected_Auto_Disable
+    };
+    ADC_enuInit(&Loc_strADC_cfg);
 
-    /* 6. Send 0xA5 and Receive into Loc_u16RxByte */
-    SPI_enuSendRecieve(SPI_1, Loc_u16TxByte, &Loc_u16RxByte);
+    /* 5. تهيئة الـ Scheduler وتسجيل الـ Runnables */
+    Sched_enuInit();
 
-    /* Wait until SPI1_IRQHandler finishes and fires SPI1_Callback */
-    while (g_u8SpiDoneFlag == 0);
+    Sched_Runnable_t Loc_strADCRunnable = {
+        .p2f           = ADC_vRunnable,
+        .CyclicTime_ms = 5,
+        .periorty      = 0,
+        .first_delay   = 0
+    };
+    Sched_Runnable_t Loc_strDutyRunnable = {
+        .p2f           = App_UpdateDuty_Runnable,
+        .CyclicTime_ms = 20,
+        .periorty      = 1,
+        .first_delay   = 5
+    };
+    Sched_Runnable_t Loc_strPwmRunnable = {
+        .p2f           = App_SoftPWM_Runnable,
+        .CyclicTime_ms = 1,
+        .periorty      = 2,
+        .first_delay   = 0
+    };
 
-    /* 7. Verify: If Rx == Tx (0xA5), turn ON PC13 LED */
-    if (Loc_u16RxByte == Loc_u16TxByte)
-    {
-        GPIO_enuPinWrite(GPIO_PORTC, PIN13, PIN_LOW);
-    }
+    Sched_enuAddRunnable(&Loc_strADCRunnable);
+    Sched_enuAddRunnable(&Loc_strDutyRunnable);
+    Sched_enuAddRunnable(&Loc_strPwmRunnable);
+
+    /* 6. ابدأ التحويل وشغّل الـ Scheduler */
+    ADC_enuStartRegularConversion(ADC_1);
+    Sched_Start();
 
     while (1)
     {
     }
-    return 0;
 }
