@@ -92,7 +92,7 @@ typedef struct
 
 typedef struct
 {
-    u8 *buffer;
+    u16 *buffer;
     u64 size;
 }HSerial_Buffer_t;
 

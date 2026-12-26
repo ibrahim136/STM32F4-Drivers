@@ -14,13 +14,10 @@ typedef struct
 
 static HSerial_Error_Status_t HSerial_enuSendBuffer(const HSerial_inst_t *Ref_strHSerialInst, HSerial_Buffer_t *Ref_strHSerialBuffer);
 
-
-static HSerial_Internal_t HSerial_Pool[UART_Count + SPI_Count]={
-    [0 ... (UART_Count + SPI_Count - 1)] =
-    {
-        .pub = { .SendBuffer = HSerial_enuSendBuffer }
-    }
-};
+static HSerial_Internal_t HSerial_Pool[UART_Count + SPI_Count] = {
+    [0 ...(UART_Count + SPI_Count - 1)] =
+        {
+            .pub = {.SendBuffer = HSerial_enuSendBuffer}}};
 static const Peripheral_t Pheripheral_Busses[UART_Count + SPI_Count] = {Peripheral_USART1, Peripheral_USART2, Peripheral_USART6,
                                                                         Peripheral_SPI1, Peripheral_SPI2, Peripheral_SPI3, Peripheral_SPI4};
 static inline HSerial_Error_Status_t check_BUS(Bus_t Copy_enuBUS)
@@ -211,7 +208,6 @@ static inline HSerial_Error_Status_t RCC_to_HSerial_Error(RCC_Error_Status_t Cop
     return Loc_enuHSerial_Error_Status;
 }
 
-
 HSerial_Error_Status_t HSerial_Init_CreateInstance(HSerial_cfg_t *Ref_strcfg, const HSerial_inst_t **Ref_strinst)
 {
     HSerial_Error_Status_t Loc_enuHSerial_Error_Status = HSerial_OK;
@@ -274,7 +270,7 @@ HSerial_Error_Status_t HSerial_Init_CreateInstance(HSerial_cfg_t *Ref_strcfg, co
         {
         case BUS_UART:
             HSerial_Pool[Ref_strcfg->UART_No].cfg = *Ref_strcfg;
-    
+
             *Ref_strinst = &HSerial_Pool[Ref_strcfg->UART_No].pub;
             break;
         default:
@@ -287,41 +283,62 @@ HSerial_Error_Status_t HSerial_Init_CreateInstance(HSerial_cfg_t *Ref_strcfg, co
     return Loc_enuHSerial_Error_Status;
 }
 
-static inline HSerial_Error_Status_t HSerial_enuUARTSendBuffer(HSerial_Internal_t* Ref_strHSerial_Internal, HSerial_Buffer_t *Ref_strHSerialBuffer);
-static inline HSerial_Error_Status_t HSerial_enuSPISendBuffer(HSerial_Internal_t* Ref_strHSerial_Internal, HSerial_Buffer_t *Ref_strHSerialBuffer);
+static inline HSerial_Error_Status_t HSerial_enuUARTSendBuffer(HSerial_Internal_t *Ref_strHSerial_Internal, HSerial_Buffer_t *Ref_strHSerialBuffer);
+static inline HSerial_Error_Status_t HSerial_enuSPISendBuffer(HSerial_Internal_t *Ref_strHSerial_Internal, HSerial_Buffer_t *Ref_strHSerialBuffer);
 
 static HSerial_Error_Status_t HSerial_enuSendBuffer(const HSerial_inst_t *Ref_strHSerialInst, HSerial_Buffer_t *Ref_strHSerialBuffer)
 {
     HSerial_Error_Status_t Loc_enuHSerial_Error_Status = HSerial_OK;
-    if (Ref_strHSerialInst == nullptr || Ref_strHSerialBuffer == nullptr 
-        || Ref_strHSerialBuffer->buffer == nullptr || Ref_strHSerialBuffer->size==0 )
+    if (Ref_strHSerialInst == nullptr || Ref_strHSerialBuffer == nullptr || Ref_strHSerialBuffer->buffer == nullptr || Ref_strHSerialBuffer->size == 0)
+    {
+        Loc_enuHSerial_Error_Status = HSerial_InvalidPtr;
+    }
+    if (Loc_enuHSerial_Error_Status == HSerial_OK)
+    {
+        HSerial_Internal_t *Loc_strHSerial_Internal = (HSerial_Internal_t *)Ref_strHSerialInst;
+        switch (Loc_strHSerial_Internal->cfg.Bus)
         {
-            Loc_enuHSerial_Error_Status = HSerial_InvalidPtr;
-        }
-        if (Loc_enuHSerial_Error_Status == HSerial_OK)
-        {
-            HSerial_Internal_t* Loc_strHSerial_Internal = (HSerial_Internal_t*)Ref_strHSerialInst;
-        switch(Loc_strHSerial_Internal->cfg.Bus)
-        {
-            case BUS_UART:
-            Loc_enuHSerial_Error_Status = HSerial_enuUARTSendBuffer(Loc_strHSerial_Internal,Ref_strHSerialBuffer);
+        case BUS_UART:
+            Loc_enuHSerial_Error_Status = HSerial_enuUARTSendBuffer(Loc_strHSerial_Internal, Ref_strHSerialBuffer);
             break;
-            default:
-            Loc_enuHSerial_Error_Status = HSerial_enuSPISendBuffer(Loc_strHSerial_Internal,Ref_strHSerialBuffer);
+        default:
+            Loc_enuHSerial_Error_Status = HSerial_enuSPISendBuffer(Loc_strHSerial_Internal, Ref_strHSerialBuffer);
             break;
         }
     }
     return Loc_enuHSerial_Error_Status;
 }
 
-static inline HSerial_Error_Status_t HSerial_enuUARTSendBuffer(HSerial_Internal_t* Ref_strHSerial_Internal, HSerial_Buffer_t *Ref_strHSerialBuffer)
+typedef enum
+{
+    Idle,
+    Busy
+} UART_State_t;
+
+static ptr2fun UART_Txcbf[UART_Count];
+static ptr2fun UART_Rxcbf[UART_Count];
+
+static UART_State_t TX_UART_States[UART_Count];
+static UART_State_t RX_UART_States[UART_Count];
+
+static u64 TX_Index[UART_Count];
+static u64 RX_Index[UART_Count];
+
+static UART_Buffer_t TX_Buffer[UART_Count];
+static UART_Buffer_t *RX_Buffer[UART_Count];
+
+static inline HSerial_Error_Status_t HSerial_enuUARTSendBuffer(HSerial_Internal_t *Ref_strHSerial_Internal, HSerial_Buffer_t *Ref_strHSerialBuffer)
 {
 
-
+    TX_Buffer[Ref_strHSerial_Internal->cfg.UART_No] = Ref_strHSerialBuffer->buffer;
+    TX_Index[Ref_strHSerial_Internal->cfg.UART_No] = 0;
+    
+    HSerial_Error_Status_t Loc_enuHSerial_Error_Status =
+        UART_to_HSerial_Error(UART_enuSendByte(Ref_strHSerial_Internal->cfg.UART_No,
+                                               Ref_strHSerialBuffer->buffer));
     
 }
 
-static inline HSerial_Error_Status_t HSerial_enuSPISendBuffer(HSerial_Internal_t* Ref_strHSerial_Internal, HSerial_Buffer_t *Ref_strHSerialBuffer)
+static inline HSerial_Error_Status_t HSerial_enuSPISendBuffer(HSerial_Internal_t *Ref_strHSerial_Internal, HSerial_Buffer_t *Ref_strHSerialBuffer)
 {
-
 }
