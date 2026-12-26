@@ -13,7 +13,8 @@ typedef struct
 } HSerial_Internal_t;
 
 static HSerial_Internal_t HSerial_Pool[UART_Count + SPI_Count];
-
+static const Peripheral_t Pheripheral_Busses[UART_Count + SPI_Count] = {Peripheral_USART1, Peripheral_USART2, Peripheral_USART6,
+                                                                        Peripheral_SPI1, Peripheral_SPI2, Peripheral_SPI3, Peripheral_SPI4};
 static inline HSerial_Error_Status_t check_BUS(Bus_t Copy_enuBUS)
 {
     HSerial_Error_Status_t Loc_enuHSerial_Error_Status = HSerial_OK;
@@ -166,33 +167,127 @@ static inline HSerial_Error_Status_t SPI_to_HSerial_Error(SPI_Error_Status_t Cop
     return Loc_enuHSerial_Error_Status;
 }
 
-HSerial_Error_Status_t HSerial_Init_CreateInstance(HSerial_cfg_t *cfg, const HSerial_inst_t **inst)
+static inline HSerial_Error_Status_t RCC_to_HSerial_Error(RCC_Error_Status_t Copy_enuRCC_Error_Status)
 {
-    HSerial_Error_Status_t Loc_enuHSerial_Error_Status = check_BUS(cfg->Bus);
+    HSerial_Error_Status_t Loc_enuHSerial_Error_Status;
+    switch (Copy_enuRCC_Error_Status)
+    {
+    case RCC_OK:
+        Loc_enuHSerial_Error_Status = HSerial_OK;
+        break;
+    case RCC_Timeout:
+        Loc_enuHSerial_Error_Status = HSerial_RCC_Timeout;
+        break;
+    case RCC_InvalidParam:
+        Loc_enuHSerial_Error_Status = HSerial_RCC_InvalidParam;
+        break;
+    case RCC_ClockInUse:
+        Loc_enuHSerial_Error_Status = HSerial_RCC_ClockInUse;
+        break;
+    case RCC_CLKDisabled:
+        Loc_enuHSerial_Error_Status = HSerial_RCC_CLKDisabled;
+        break;
+    case RCC_PLLEnabled:
+        Loc_enuHSerial_Error_Status = HSerial_RCC_PLLEnabled;
+        break;
+    case RCC_InvalidPLLDivisiors:
+        Loc_enuHSerial_Error_Status = HSerial_RCC_InvalidPLLDivisiors;
+        break;
+    case RCC_PLLSRCDisabled:
+        Loc_enuHSerial_Error_Status = HSerial_RCC_PLLSRCDisabled;
+        break;
+    default:
+        Loc_enuHSerial_Error_Status = HSerial_RCC_InvalidPtr;
+        break;
+    }
+    return Loc_enuHSerial_Error_Status;
+}
+
+HSerial_Error_Status_t HSerial_Init_CreateInstance(HSerial_cfg_t *Ref_strcfg, const HSerial_inst_t **Ref_strinst)
+{
+    HSerial_Error_Status_t Loc_enuHSerial_Error_Status = HSerial_OK;
+    if (Ref_strcfg == nullptr || Ref_strinst == nullptr)
+    {
+        Loc_enuHSerial_Error_Status = HSerial_InvalidPtr;
+    }
     if (Loc_enuHSerial_Error_Status == HSerial_OK)
     {
-        switch (cfg->Bus)
+
+        Loc_enuHSerial_Error_Status = check_BUS(Ref_strcfg->Bus);
+    }
+    if (Loc_enuHSerial_Error_Status == HSerial_OK && Ref_strcfg->Bus == BUS_UART && Ref_strcfg->UART_No >= UART_Count)
+    {
+        Loc_enuHSerial_Error_Status = UART_to_HSerial_Error(UART_InvalidUART_NO);
+    }
+    if (Loc_enuHSerial_Error_Status == HSerial_OK && Ref_strcfg->Bus == BUS_SPI && Ref_strcfg->SPI_No >= SPI_Count)
+    {
+        Loc_enuHSerial_Error_Status = SPI_to_HSerial_Error(SPI_InvalidSPINo);
+    }
+    if (Loc_enuHSerial_Error_Status == HSerial_OK)
+    {
+        switch (Ref_strcfg->Bus)
         {
         case BUS_UART:
-            Loc_enuHSerial_Error_Status = UART_to_HSerial_Error(UART_enuInit(cfg->UART_No, &cfg->UART_cfg));
+            Loc_enuHSerial_Error_Status = RCC_to_HSerial_Error(RCC_enuCTRLPeripheral(Pheripheral_Busses[Ref_strcfg->UART_No], Peripheral_Enable));
             break;
         default:
-            Loc_enuHSerial_Error_Status = SPI_to_HSerial_Error(SPI_enuInit(cfg->SPI_No, &cfg->SPI_cfg));
+            Loc_enuHSerial_Error_Status = RCC_to_HSerial_Error(RCC_enuCTRLPeripheral(Pheripheral_Busses[UART_Count + Ref_strcfg->SPI_No], Peripheral_Enable));
             break;
         }
     }
     if (Loc_enuHSerial_Error_Status == HSerial_OK)
     {
-        switch (cfg->Bus)
+        switch (Ref_strcfg->Bus)
         {
         case BUS_UART:
-            HSerial_Pool[cfg->UART_No].cfg = *cfg;
+            Loc_enuHSerial_Error_Status = UART_to_HSerial_Error(UART_enuInit(Ref_strcfg->UART_No, &Ref_strcfg->UART_cfg));
             break;
         default:
-            HSerial_Pool[UART_Count + cfg->SPI_No].cfg = *cfg;
+            Loc_enuHSerial_Error_Status = SPI_to_HSerial_Error(SPI_enuInit(Ref_strcfg->SPI_No, &Ref_strcfg->SPI_cfg));
+            break;
+        }
+        if (Loc_enuHSerial_Error_Status != HSerial_OK)
+        {
+            switch (Ref_strcfg->Bus)
+            {
+            case BUS_UART:
+                RCC_enuCTRLPeripheral(Pheripheral_Busses[Ref_strcfg->UART_No], Peripheral_Disable);
+                break;
+            default:
+                RCC_enuCTRLPeripheral(Pheripheral_Busses[UART_Count + Ref_strcfg->SPI_No], Peripheral_Disable);
+                break;
+            }
+        }
+    }
+    if (Loc_enuHSerial_Error_Status == HSerial_OK)
+    {
+        switch (Ref_strcfg->Bus)
+        {
+        case BUS_UART:
+            HSerial_Pool[Ref_strcfg->UART_No].cfg = *Ref_strcfg;
+            *Ref_strinst = &HSerial_Pool[Ref_strcfg->UART_No].pub;
+            break;
+        default:
+            HSerial_Pool[UART_Count + Ref_strcfg->SPI_No].cfg = *Ref_strcfg;
+            *Ref_strinst = &HSerial_Pool[UART_Count + Ref_strcfg->SPI_No].pub;
             break;
         }
     }
 
+    return Loc_enuHSerial_Error_Status;
+}
+
+static HSerial_Error_Status_t HSerial_enuUARTSendBuffer(const HSerial_inst_t *Copy_strHSerialInst, HSerial_Buffer_t *Copy_strHSerialBuffer)
+{
+    HSerial_Error_Status_t Loc_enuHSerial_Error_Status = HSerial_OK;
+    if (Copy_strHSerialInst == nullptr || Copy_strHSerialBuffer == nullptr)
+    {
+        Loc_enuHSerial_Error_Status = HSerial_InvalidPtr;
+    }
+    if (Loc_enuHSerial_Error_Status == HSerial_OK)
+    {
+        
+
+    }
     return Loc_enuHSerial_Error_Status;
 }

@@ -63,6 +63,16 @@ typedef enum
     HSerial_SPI_AlreadyDMATDisabled,
     HSerial_SPI_AlreadyDMAREnabled,
     HSerial_SPI_AlreadyDMARDisabled,
+
+
+    HSerial_RCC_Timeout,
+    HSerial_RCC_InvalidParam,
+    HSerial_RCC_ClockInUse,
+    HSerial_RCC_CLKDisabled,
+    HSerial_RCC_PLLEnabled,
+    HSerial_RCC_InvalidPLLDivisiors,
+    HSerial_RCC_PLLSRCDisabled,
+    HSerial_RCC_InvalidPtr
 } HSerial_Error_Status_t;
 
 typedef struct
@@ -89,7 +99,7 @@ typedef struct
 typedef struct HSerial_inst_s HSerial_inst_t;
 
 typedef HSerial_Error_Status_t (*SendRecievePtr2fun)
-(HSerial_inst_t *HSerialInst, HSerial_Buffer_t *Buff);
+(const HSerial_inst_t *HSerialInst, HSerial_Buffer_t *Buff);
 
 struct HSerial_inst_s
 {
