@@ -373,18 +373,45 @@ UART_Error_Status_t UART_enuReceiveByte(UART_NO_t Copy_enuUART_NO, u16 *Ref_u16B
     return Loc_enuUART_Error_Status;
 }
 
-static ptr2fun cbf[UART_Count];
+static ptr2fun Txcbf[UART_Count];
+static ptr2fun Rxcbf[UART_Count];
 
-UART_Error_Status_t UART_enuSetcbf(UART_NO_t Copy_enuUART_NO, ptr2fun Ref_cbf)
+static inline UART_Error_Status_t Check_UART_cbf_Type(UART_cbf_Type Copy_enucbf_Type)
+{
+    UART_Error_Status_t Loc_enuUART_Error_Status = UART_OK;
+    switch (Copy_enucbf_Type)
+    {
+    case UART_Txcbf ... UART_Rxcbf:
+        break;
+    default:
+        Loc_enuUART_Error_Status = UART_Invalidcbf_Type;
+        break;
+    }
+    return Loc_enuUART_Error_Status;
+}
+
+UART_Error_Status_t UART_enuSetcbf(UART_NO_t Copy_enuUART_NO,ptr2fun Ref_cbf,UART_cbf_Type Copy_enucbf_Type)
 {
     UART_Error_Status_t Loc_enuUART_Error_Status = Check_UART_NO(Copy_enuUART_NO);
     if (Loc_enuUART_Error_Status == UART_OK && Ref_cbf == nullptr)
     {
         Loc_enuUART_Error_Status = UART_Invalidcbf;
     }
+    if(Loc_enuUART_Error_Status == UART_OK)
+    {
+        Loc_enuUART_Error_Status = Check_UART_cbf_Type(Copy_enucbf_Type);
+    }
     if (Loc_enuUART_Error_Status == UART_OK)
     {
-        cbf[Copy_enuUART_NO] = Ref_cbf;
+        switch(Copy_enucbf_Type){
+            case UART_Txcbf:
+            Txcbf[Copy_enuUART_NO] = Ref_cbf;
+            break;
+            default:
+            Rxcbf[Copy_enuUART_NO] = Ref_cbf;
+            break;
+
+        }
     }
     return Loc_enuUART_Error_Status;
 }
@@ -483,16 +510,16 @@ static inline void USART_IRQHandler(UART_NO_t Copy_enuUART_NO)
                 TX_Index[Copy_enuUART_NO] = 0;
                 TX_UART_States[Copy_enuUART_NO] = Idle;
                 Clear_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_TXEIE);
-                if (cbf[Copy_enuUART_NO] != nullptr)
-                    cbf[Copy_enuUART_NO]();
+                if (Txcbf[Copy_enuUART_NO] != nullptr)
+                    Txcbf[Copy_enuUART_NO]();
             }
         }
         else
         {
             Clear_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_TXEIE);
-            if (cbf[Copy_enuUART_NO] != nullptr)
+            if (Txcbf[Copy_enuUART_NO] != nullptr)
             {
-                cbf[Copy_enuUART_NO]();
+                Txcbf[Copy_enuUART_NO]();
             }
         }
     }
@@ -510,16 +537,16 @@ static inline void USART_IRQHandler(UART_NO_t Copy_enuUART_NO)
                 RX_Index[Copy_enuUART_NO] = 0;
                 RX_UART_States[Copy_enuUART_NO] = Idle;
                 Clear_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_RXNEIE);
-                if (cbf[Copy_enuUART_NO] != nullptr)
-                    cbf[Copy_enuUART_NO]();
+                if (Rxcbf[Copy_enuUART_NO] != nullptr)
+                    Rxcbf[Copy_enuUART_NO]();
             }
         }
         else
         {
             Clear_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_RXNEIE);
-            if (cbf[Copy_enuUART_NO] != nullptr)
+            if (Rxcbf[Copy_enuUART_NO] != nullptr)
             {
-                cbf[Copy_enuUART_NO]();
+                Rxcbf[Copy_enuUART_NO]();
             }
         }
     }
@@ -536,4 +563,94 @@ void USART2_IRQHandler(void)
 void USART6_IRQHandler(void)
 {
     USART_IRQHandler(UART6);
+}
+
+static inline UART_Error_Status_t Check_DMA_State(UART_DMA_State_t Copy_enuDMAState)
+{
+    UART_Error_Status_t Loc_enuUART_Error_Status = UART_OK;
+    switch (Copy_enuDMAState)
+    {
+    case UART_DMAT_Enable ... UART_DMAR_Disable:
+        break;
+    default:
+        Loc_enuUART_Error_Status = UART_InvalidDMAState;
+        break;
+    }
+    return Loc_enuUART_Error_Status;
+}
+
+enum
+{
+    Disabled,
+    Enabled
+};
+
+UART_Error_Status_t UART_enuDMACtrl(UART_NO_t Copy_enuUART_NO, UART_DMA_State_t Copy_enuDMAState)
+{
+    UART_Error_Status_t Loc_enuUART_Error_Status = Check_UART_NO(Copy_enuUART_NO);
+    if (Loc_enuUART_Error_Status == UART_OK)
+    {
+        Loc_enuUART_Error_Status = Check_DMA_State(Copy_enuDMAState);
+    }
+    if (Loc_enuUART_Error_Status == UART_OK)
+    {
+        switch (Copy_enuDMAState)
+        {
+        case UART_DMAT_Enable:
+            if (Get_bit(UARTS[Copy_enuUART_NO]->USART_CR3, USART_CR3_DMAT) == Enabled)
+            {
+                Loc_enuUART_Error_Status = UART_AlreadyDMATEnabled;
+            }
+            else
+            {
+                Set_Bit(UARTS[Copy_enuUART_NO]->USART_CR3, USART_CR3_DMAT);
+            }
+            break;
+        case UART_DMAT_Disable:
+            if (Get_bit(UARTS[Copy_enuUART_NO]->USART_CR3, USART_CR3_DMAT) == Disabled)
+            {
+                Loc_enuUART_Error_Status = UART_AlreadyDMATDisabled;
+            }
+            else
+            {
+                Clear_Bit(UARTS[Copy_enuUART_NO]->USART_CR3, USART_CR3_DMAT);
+            }
+            break;
+        case UART_DMAR_Enable:
+            if (Get_bit(UARTS[Copy_enuUART_NO]->USART_CR3, USART_CR3_DMAR) == Enabled)
+            {
+                Loc_enuUART_Error_Status = UART_AlreadyDMAREnabled;
+            }
+            else
+            {
+                Set_Bit(UARTS[Copy_enuUART_NO]->USART_CR3, USART_CR3_DMAR);
+            }
+            break;
+        default:
+            if (Get_bit(UARTS[Copy_enuUART_NO]->USART_CR3, USART_CR3_DMAR) == Disabled)
+            {
+                Loc_enuUART_Error_Status = UART_AlreadyDMARDisabled;
+            }
+            else
+            {
+                Clear_Bit(UARTS[Copy_enuUART_NO]->USART_CR3, USART_CR3_DMAR);
+            }
+            break;
+        }
+    }
+    return Loc_enuUART_Error_Status;
+}
+
+UART_Error_Status_t UART_enuDRAddress(UART_NO_t Copy_enuUART_NO, u32 **Ref_u32DR)
+{
+    UART_Error_Status_t Loc_enuUART_Error_Status = Check_UART_NO(Copy_enuUART_NO);
+    if (Loc_enuUART_Error_Status == UART_OK && Ref_u32DR == nullptr)
+    {
+        Loc_enuUART_Error_Status = UART_InvalidPtr;
+    }
+    if (Loc_enuUART_Error_Status == UART_OK)
+    {
+        *Ref_u32DR = (u32*)&UARTS[Copy_enuUART_NO]->USART_DR; 
+    }
+    return Loc_enuUART_Error_Status;
 }

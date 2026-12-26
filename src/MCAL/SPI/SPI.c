@@ -311,3 +311,95 @@ void SPI4_IRQHandler(void)
 {
     SPI_IQRHandler(SPI_4);
 }
+
+
+static inline SPI_Error_Status_t Check_DMA_State(SPI_DMA_State_t Copy_enuDMAState)
+{
+    SPI_Error_Status_t Loc_enuSPI_Error_Status = SPI_OK;
+    switch (Copy_enuDMAState)
+    {
+    case SPI_DMAT_Enable ... SPI_DMAR_Disable:
+        break;
+    default:
+        Loc_enuSPI_Error_Status = SPI_InvalidDMAState;
+        break;
+    }
+    return Loc_enuSPI_Error_Status;
+}
+
+enum
+{
+    Disabled,
+    Enabled
+};
+
+SPI_Error_Status_t SPI_enuDMACtrl(SPI_No_t Copy_enuSPI_NO, SPI_DMA_State_t Copy_enuDMAState)
+{
+    SPI_Error_Status_t Loc_enuSPI_Error_Status = check_SPI_no(Copy_enuSPI_NO);
+    if (Loc_enuSPI_Error_Status == SPI_OK)
+    {
+        Loc_enuSPI_Error_Status = Check_DMA_State(Copy_enuDMAState);
+    }
+    if (Loc_enuSPI_Error_Status == SPI_OK)
+    {
+        switch (Copy_enuDMAState)
+        {
+        case SPI_DMAT_Enable:
+            if (Get_bit(SPIS[Copy_enuSPI_NO]->SPI_CR2, SPI_CR2_TXDMAEN) == Enabled)
+            {
+                Loc_enuSPI_Error_Status = SPI_AlreadyDMATEnabled;
+            }
+            else
+            {
+                Set_Bit(SPIS[Copy_enuSPI_NO]->SPI_CR2, SPI_CR2_TXDMAEN);
+            }
+            break;
+        case SPI_DMAT_Disable:
+            if (Get_bit(SPIS[Copy_enuSPI_NO]->SPI_CR2, SPI_CR2_TXDMAEN) == Disabled)
+            {
+                Loc_enuSPI_Error_Status = SPI_AlreadyDMATDisabled;
+            }
+            else
+            {
+                Clear_Bit(SPIS[Copy_enuSPI_NO]->SPI_CR2, SPI_CR2_TXDMAEN);
+            }
+            break;
+        case SPI_DMAR_Enable:
+            if (Get_bit(SPIS[Copy_enuSPI_NO]->SPI_CR2, SPI_CR2_RXDMAEN) == Enabled)
+            {
+                Loc_enuSPI_Error_Status = SPI_AlreadyDMAREnabled;
+            }
+            else
+            {
+                Set_Bit(SPIS[Copy_enuSPI_NO]->SPI_CR2, SPI_CR2_RXDMAEN);
+            }
+            break;
+        default:
+            if (Get_bit(SPIS[Copy_enuSPI_NO]->SPI_CR2, SPI_CR2_RXDMAEN) == Disabled)
+            {
+                Loc_enuSPI_Error_Status = SPI_AlreadyDMARDisabled;
+            }
+            else
+            {
+                Clear_Bit(SPIS[Copy_enuSPI_NO]->SPI_CR2, SPI_CR2_RXDMAEN);
+            }
+            break;
+        }
+    }
+    return Loc_enuSPI_Error_Status;
+}
+
+
+SPI_Error_Status_t SPI_enuDRAddress(SPI_No_t Copy_enuSPI_NO, u32 **Ref_u32DR)
+{
+    SPI_Error_Status_t Loc_enuSPI_Error_Status = check_SPI_no(Copy_enuSPI_NO);
+    if (Loc_enuSPI_Error_Status == SPI_OK && Ref_u32DR == nullptr)
+    {
+        Loc_enuSPI_Error_Status = SPI_InvalidPtr;
+    }
+    if (Loc_enuSPI_Error_Status == SPI_OK)
+    {
+        *Ref_u32DR = (u32*)&SPIS[Copy_enuSPI_NO]->SPI_DR; 
+    }
+    return Loc_enuSPI_Error_Status;
+}
