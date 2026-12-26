@@ -317,6 +317,7 @@ static HSerial_Error_Status_t HSerial_enuSendBuffer(const HSerial_inst_t *Ref_st
 static inline HSerial_Error_Status_t HSerial_enuUARTSendBuffer(HSerial_Internal_t* Ref_strHSerial_Internal, HSerial_Buffer_t *Ref_strHSerialBuffer)
 {
 
+
     
 }
 

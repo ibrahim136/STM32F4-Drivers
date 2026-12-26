@@ -96,6 +96,7 @@ typedef struct
     u64 size;
 }HSerial_Buffer_t;
 
+
 typedef struct HSerial_inst_s HSerial_inst_t;
 
 typedef HSerial_Error_Status_t (*SendRecievePtr2fun)
