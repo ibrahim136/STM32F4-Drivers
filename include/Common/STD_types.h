@@ -13,7 +13,10 @@ typedef signed long s32;
 typedef float f32;
 typedef double d64;
 
+typedef void (*ptr2fun)(void);
+
 #define nullptr ((void *)0)
 #define null 0
+
 
 #endif

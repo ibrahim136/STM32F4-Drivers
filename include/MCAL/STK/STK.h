@@ -12,7 +12,7 @@ typedef enum
 } STK_Error_Status_t;
 
 
-typedef void (*STK_Cbf_t)(void);
+
 
 
 STK_Error_Status_t STK_enuInit(void);
@@ -26,6 +26,6 @@ STK_Error_Status_t STK_enuDelay_us(u32 Copy_u32DelayUs);
 
 STK_Error_Status_t STK_enuNotify_on_ms(u64 Copy_u32TimeMs);
 STK_Error_Status_t STK_enuNotify_on_us(u64 Copy_u32TimeUs);
-STK_Error_Status_t STK_enuSetCbf(STK_Cbf_t Copy_pfCallback);
+STK_Error_Status_t STK_enuSetCbf(ptr2fun Copy_pfCallback);
 
 #endif

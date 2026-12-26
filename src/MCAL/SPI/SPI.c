@@ -36,7 +36,7 @@ static inline SPI_Error_Status_t check_DFF(DFF_t Copy_enuDFF)
     SPI_Error_Status_t Loc_enuSPI_Error_Status = SPI_OK;
     switch (Copy_enuDFF)
     {
-    case _8_bit ... _16_bit:
+    case SPI_8_bit ... SPI_16_bit:
         break;
     default:
         Loc_enuSPI_Error_Status = SPI_InvalidDFF;
@@ -228,9 +228,9 @@ SPI_Error_Status_t SPI_enuInit(SPI_No_t Copy_enuSPI_No, SPI_cfg_t *Ref_strSPI_cf
     return Loc_enuSPI_Error_Status;
 }
 
-static ptr2func SPI_Cbf[SPI_Count] = {nullptr};
+static ptr2fun SPI_Cbf[SPI_Count] = {nullptr};
 
-SPI_Error_Status_t SPI_enuSetCbf(SPI_No_t Copy_enuSPI_No, ptr2func Ref_SPICbf)
+SPI_Error_Status_t SPI_enuSetCbf(SPI_No_t Copy_enuSPI_No, ptr2fun Ref_SPICbf)
 {
     SPI_Error_Status_t Loc_enuSPI_Error_Status = check_SPI_no(Copy_enuSPI_No);
     if (Loc_enuSPI_Error_Status == SPI_OK && Ref_SPICbf == nullptr)
@@ -261,7 +261,7 @@ SPI_Error_Status_t SPI_enuSendRecieve(SPI_No_t Copy_enuSPI_No, u16 Copy_u16TxDat
     {
         Loc_enuSPI_Error_Status = SPI_Busy;
     }
-    if (Loc_enuSPI_Error_Status == SPI_OK && (Get_bit(SPIS[Copy_enuSPI_No]->SPI_CR1, SPI_CR1_DFF) == _8_bit) && Get_Mask(Copy_u16TxData, MSB_8Bits_Of16bit))
+    if (Loc_enuSPI_Error_Status == SPI_OK && (Get_bit(SPIS[Copy_enuSPI_No]->SPI_CR1, SPI_CR1_DFF) == SPI_8_bit) && Get_Mask(Copy_u16TxData, MSB_8Bits_Of16bit))
     {
         Loc_enuSPI_Error_Status = SPI_InvalidTransmiteData;
     }

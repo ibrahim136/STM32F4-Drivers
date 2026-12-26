@@ -3,7 +3,7 @@
 
 static volatile DMA_reg_t *DMAS[DMA_Count] = {DMA1_reg, DMA2_reg};
 
-static volatile DMA_Cbf_t DMA_Cbf[DMA_Count][Stream_Count] = {{nullptr}};
+static volatile ptr2fun DMA_Cbf[DMA_Count][Stream_Count] = {{nullptr}};
 
 static inline DMA_Error_Status_t check_DMA_NO(DMA_No_t Copy_enuDMA_No)
 {
@@ -32,12 +32,12 @@ static inline DMA_Error_Status_t check_StreamNo(Stream_No_t Copy_enuStream_No)
     return Loc_enuDMA_Error_Status;
 }
 
-static inline DMA_Error_Status_t check_ChannelNo(Channel_No_t Copy_enuChannel_No)
+static inline DMA_Error_Status_t check_ChannelNo(DMA_Channel_No_t Copy_enuChannel_No)
 {
     DMA_Error_Status_t Loc_enuDMA_Error_Status = DMA_OK;
     switch (Copy_enuChannel_No)
     {
-    case Channel_0 ... Channel_Count - 1:
+    case DMA_Channel_0 ... DMA_Channel_Count - 1:
         break;
     default:
         Loc_enuDMA_Error_Status = DMA_InvalidChannel_No;
@@ -264,7 +264,7 @@ DMA_Error_Status_t DMA_Enable(DMA_No_t Copy_enuDMA_No, Stream_No_t Copy_enuStrea
     return Loc_enuDMA_Error_Status;
 }
 
-DMA_Error_Status_t DMA_SefCbf(DMA_No_t Copy_enuDMA_No, Stream_No_t Copy_enuStreamNo, DMA_Cbf_t Copy_pfCbf)
+DMA_Error_Status_t DMA_SefCbf(DMA_No_t Copy_enuDMA_No, Stream_No_t Copy_enuStreamNo, ptr2fun Copy_pfCbf)
 {
     DMA_Error_Status_t Loc_enuDMA_Error_Status = check_DMA_NO(Copy_enuDMA_No);
     if (Loc_enuDMA_Error_Status == DMA_OK)

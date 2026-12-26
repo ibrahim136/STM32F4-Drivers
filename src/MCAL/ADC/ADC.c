@@ -690,10 +690,10 @@ ADC_Error_Status_t ADC_enuGetInjectedData(ADC_No_t Copy_enuADC_No, Channel_No_t 
     return Loc_enuADC_Error_Status;
 }
 
-static ptr2fn Regular_CallBack[ADC_Count] = {nullptr};
-static ptr2fn Injected_CallBack[ADC_Count] = {nullptr};
+static ptr2fun Regular_CallBack[ADC_Count] = {nullptr};
+static ptr2fun Injected_CallBack[ADC_Count] = {nullptr};
 
-ADC_Error_Status_t ADC_enuSetRegularCallBack(ADC_No_t Copy_enuADC_No, ptr2fn Ref_CallBack)
+ADC_Error_Status_t ADC_enuSetRegularCallBack(ADC_No_t Copy_enuADC_No, ptr2fun Ref_CallBack)
 {
     ADC_Error_Status_t Loc_enuADC_Error_Status = check_ADC_No(Copy_enuADC_No);
     if (Loc_enuADC_Error_Status == ADC_OK && Ref_CallBack == nullptr)
@@ -707,7 +707,7 @@ ADC_Error_Status_t ADC_enuSetRegularCallBack(ADC_No_t Copy_enuADC_No, ptr2fn Ref
     return Loc_enuADC_Error_Status;
 }
 
-ADC_Error_Status_t ADC_enuSetInjectedCallBack(ADC_No_t Copy_enuADC_No, ptr2fn Ref_CallBack)
+ADC_Error_Status_t ADC_enuSetInjectedCallBack(ADC_No_t Copy_enuADC_No, ptr2fun Ref_CallBack)
 {
     ADC_Error_Status_t Loc_enuADC_Error_Status = check_ADC_No(Copy_enuADC_No);
     if (Loc_enuADC_Error_Status == ADC_OK && Ref_CallBack == nullptr)

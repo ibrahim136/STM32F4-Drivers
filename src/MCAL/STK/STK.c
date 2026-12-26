@@ -5,7 +5,7 @@
 #include "rcc.h"
 
 
-static STK_Cbf_t STK_pfCallback = nullptr;
+static ptr2fun STK_pfCallback = nullptr;
 
 
 static u64 STK_u32RequiredTime = 0; 
@@ -51,7 +51,7 @@ STK_Error_Status_t STK_enuStop(void)
     return STK_OK;
 }
 
-STK_Error_Status_t STK_enuSetCbf(STK_Cbf_t Copy_pfCallback)
+STK_Error_Status_t STK_enuSetCbf(ptr2fun Copy_pfCallback)
 {
     STK_Error_Status_t Loc_enuErrorStatus = STK_OK;
 

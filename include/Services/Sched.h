@@ -2,7 +2,6 @@
 #define Sched_H
 
 #include "STD_types.h"
-typedef void(*ptr2func)(void);
 #define Runnables_Count 100
 
 typedef enum
@@ -19,7 +18,7 @@ typedef enum
 
 typedef struct
 {
-    ptr2func p2f;
+    ptr2fun p2f;
     u64 CyclicTime_ms;
     u8 periorty;
     u64 first_delay;

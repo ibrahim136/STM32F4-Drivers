@@ -42,16 +42,16 @@ typedef enum
 
 typedef enum
 {
-    Channel_0,
-    Channel_1,
-    Channel_2,
-    Channel_3,
-    Channel_4,
-    Channel_5,
-    Channel_6,
-    Channel_7,
-    Channel_Count
-} Channel_No_t;
+    DMA_Channel_0,
+    DMA_Channel_1,
+    DMA_Channel_2,
+    DMA_Channel_3,
+    DMA_Channel_4,
+    DMA_Channel_5,
+    DMA_Channel_6,
+    DMA_Channel_7,
+    DMA_Channel_Count
+} DMA_Channel_No_t;
 
 typedef enum
 {
@@ -114,7 +114,7 @@ typedef enum{
 typedef struct
 {
     Stream_No_t Stream_No;
-    Channel_No_t Channel_No;
+    DMA_Channel_No_t Channel_No;
     TCIE_t TCIE;
     DIR_t DIR;
     PFCTRL_t PFCTRL;
@@ -131,14 +131,14 @@ typedef struct
     Stream_cfg_t *Streams_cfg[Stream_Count];
 } DMA_cfg_t;
 
-typedef void (*DMA_Cbf_t)(void);
+
 
 DMA_Error_Status_t DMA_Configure(DMA_No_t Copy_enuDMA_NO, DMA_cfg_t *Ref_strDMAcfg);
 
 DMA_Error_Status_t DMA_Enable(DMA_No_t Copy_enuDMA_NO, Stream_No_t Copy_enuStreamNo);
 DMA_Error_Status_t DMA_Disable(DMA_No_t Copy_enuDMA_NO, Stream_No_t Copy_enuStreamNo);
 
-DMA_Error_Status_t DMA_SefCbf(DMA_No_t Copy_enuDMA_NO, Stream_No_t Copy_enuStreamNo,DMA_Cbf_t Copy_pfCbf);
+DMA_Error_Status_t DMA_SefCbf(DMA_No_t Copy_enuDMA_NO, Stream_No_t Copy_enuStreamNo,ptr2fun Copy_pfCbf);
 
 DMA_Error_Status_t DMA_MemCpy(DMA_No_t Copy_enuDMA_NO, Stream_No_t Copy_enuStreamNo,u32 * Ref_u32Des,u32 * Ref_u32Src,u16 Copy_u16Size);
 

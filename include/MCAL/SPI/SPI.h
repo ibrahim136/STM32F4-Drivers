@@ -33,8 +33,8 @@ typedef enum{
 }MSTR_t;
 
 typedef enum{
-    _8_bit,
-    _16_bit
+    SPI_8_bit,
+    SPI_16_bit
 }DFF_t;
 
 typedef enum{
@@ -85,10 +85,10 @@ typedef struct{
     SPI_NSS_Mode_t SPI_NSS_Mode;
 }SPI_cfg_t;
 
-typedef void(* ptr2func)(void);
+
 
 SPI_Error_Status_t SPI_enuInit(SPI_No_t Copy_enuSPI_No, SPI_cfg_t * Ref_strSPI_cfg);
-SPI_Error_Status_t SPI_enuSetCbf(SPI_No_t Copy_enuSPI_No, ptr2func Ref_SPICbf);
+SPI_Error_Status_t SPI_enuSetCbf(SPI_No_t Copy_enuSPI_No, ptr2fun Ref_SPICbf);
 SPI_Error_Status_t SPI_enuSendRecieve(SPI_No_t Copy_enuSPI_No, u16 Copy_u16TxData, u16 *Ref_u16RxData);
 
 #endif

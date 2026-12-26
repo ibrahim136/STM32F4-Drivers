@@ -38,7 +38,7 @@ static inline UART_Error_Status_t Check_DataSize(Data_Size_t Copy_enuData_Size)
     UART_Error_Status_t Loc_enuUART_Error_Status = UART_OK;
     switch (Copy_enuData_Size)
     {
-    case _8_bit ... _9_bit:
+    case UART_8_bit ... UART_9_bit:
         break;
     default:
         Loc_enuUART_Error_Status = UART_InvalidDataSize;
@@ -193,7 +193,7 @@ UART_Error_Status_t UART_enuInit(UART_NO_t Copy_enuUART_NO, UART_cfg_t *Copy_str
         Set_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_UE);
         switch (Copy_strUART_cfg->Data_Size)
         {
-        case _8_bit:
+        case UART_8_bit:
             Clear_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_M);
             break;
         default:
@@ -309,7 +309,7 @@ static inline UART_Error_Status_t Check_Data(UART_NO_t Copy_enuUART_NO, u16 Copy
     UART_Error_Status_t Loc_enuUART_Error_Status = UART_OK;
     switch (Get_bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_M))
     {
-    case _8_bit:
+    case UART_8_bit:
         if (Copy_u16Data > 0xFF)
             Loc_enuUART_Error_Status = UART_InvalidDataSize;
         break;
@@ -373,9 +373,9 @@ UART_Error_Status_t UART_enuReceiveByte(UART_NO_t Copy_enuUART_NO, u16 *Ref_u16B
     return Loc_enuUART_Error_Status;
 }
 
-static ptrtofun cbf[UART_Count];
+static ptr2fun cbf[UART_Count];
 
-UART_Error_Status_t UART_enuSetcbf(UART_NO_t Copy_enuUART_NO, ptrtofun Ref_cbf)
+UART_Error_Status_t UART_enuSetcbf(UART_NO_t Copy_enuUART_NO, ptr2fun Ref_cbf)
 {
     UART_Error_Status_t Loc_enuUART_Error_Status = Check_UART_NO(Copy_enuUART_NO);
     if (Loc_enuUART_Error_Status == UART_OK && Ref_cbf == nullptr)
