@@ -18,6 +18,9 @@ typedef enum
     HSerial_OK,
     HSerial_InvalidBus,
     HSerial_InvalidPtr,
+    HSerial_InvalidPINConf,
+
+    HSerial_TransmitterNotUsed,
 
     HSerial_UART_InvalidParam,
     HSerial_UART_InvalidUART_NO,
@@ -75,12 +78,110 @@ typedef enum
     HSerial_RCC_InvalidPtr
 } HSerial_Error_Status_t;
 
+typedef enum
+{
+    UART1_TX_PA9,
+    UART1_TX_PB6,
+    UART2_TX_PA2,
+    UART2_TX_PD5,
+    UART6_TX_PA11,
+    UART6_TX_PC6,
+    UART_TX_Count,
+    UART_TX_NotUsed
+} UART_TX_Pin_t;
+
+typedef enum
+{
+    UART1_RX_PA10,
+    UART1_RX_PB7,
+    UART2_RX_PA3,
+    UART2_RX_PD6,
+    UART6_RX_PA12,
+    UART6_RX_PC7,
+    UART_RX_Count,
+    UART_RX_NotUsed
+} UART_RX_Pin_t;
+
+typedef enum
+{
+    SPI1_SCK_PA5,
+    SPI1_SCK_PB3,
+    SPI2_SCK_PB10,
+    SPI2_SCK_PB13,
+    SPI2_SCK_PD3,
+    SPI3_SCK_PB3,
+    SPI3_SCK_PC10,
+    SPI4_SCK_PE2,
+    SPI4_SCK_PE12,
+    SPI_SCK_Count
+} SPI_SCK_Pin_t;
+
+typedef enum
+{
+    SPI1_MISO_PA6,
+    SPI1_MISO_PB4,
+    SPI2_MISO_PB14,
+    SPI2_MISO_PC2,
+    SPI3_MISO_PB4,
+    SPI3_MISO_PC11,
+    SPI4_MISO_PE5,
+    SPI4_MISO_PE13,
+    SPI_MISO_Count,
+    SPI_MISO_NotUsed
+} SPI_MISO_Pin_t;
+
+typedef enum
+{
+    SPI1_MOSI_PA7,
+    SPI1_MOSI_PB5,
+    SPI2_MOSI_PB15,
+    SPI2_MOSI_PC3,
+    SPI3_MOSI_PB5,
+    SPI3_MOSI_PC12,
+    SPI3_MOSI_PD6,
+    SPI4_MOSI_PE6,
+    SPI4_MOSI_PE14,
+    SPI_MOSI_Count,
+    SPI_MOSI_NotUsed
+} SPI_MOSI_Pin_t;
+
+typedef enum
+{
+    SPI1_NSS_PA4,
+    SPI1_NSS_PA15,
+    SPI2_NSS_PB9,
+    SPI2_NSS_PB12,
+    SPI3_NSS_PA4,
+    SPI3_NSS_PA15,
+    SPI4_NSS_PE4,
+    SPI4_NSS_PE11,
+    SPI_NSS_Count,
+    SPI_NSS_NotUsed
+} SPI_NSS_Pin_t;
+
+typedef struct{
+    UART_TX_Pin_t TX;
+    UART_RX_Pin_t RX;
+}UART_PIN_Config_t;
+
+typedef struct{
+    SPI_MOSI_Pin_t MOSI;
+    SPI_MISO_Pin_t MISO;
+    SPI_SCK_Pin_t SCK;
+    SPI_NSS_Pin_t NSS;
+
+}SPI_PIN_Config_t;
+
 typedef struct
 {
     Bus_t Bus;
     union{
         UART_NO_t UART_No;
         SPI_No_t SPI_No;
+    };
+    union{
+        UART_PIN_Config_t UART_PINs;
+        SPI_PIN_Config_t SPI_PINs;
     };
     union
     {

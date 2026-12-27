@@ -115,13 +115,6 @@ typedef struct
     Stop_bit_t Stop_bit;
 } UART_cfg_t;
 
-typedef struct
-{
-    u8 * buffer;
-    u64 size;
-
-}UART_Buffer_t;
-
 typedef enum{
     UART_DMAT_Enable,
     UART_DMAT_Disable,

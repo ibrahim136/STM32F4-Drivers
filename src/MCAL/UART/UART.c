@@ -364,6 +364,7 @@ UART_Error_Status_t UART_enuReceiveByte(UART_NO_t Copy_enuUART_NO, u16 *Ref_u16B
     }
     if (Loc_enuUART_Error_Status == UART_OK)
     {
+        Set_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_RXNEIE);
         Loc_enuUART_Error_Status = Check_RXE(Copy_enuUART_NO);
     }
     if (Loc_enuUART_Error_Status == UART_OK)
@@ -390,106 +391,28 @@ static inline UART_Error_Status_t Check_UART_cbf_Type(UART_cbf_Type Copy_enucbf_
     return Loc_enuUART_Error_Status;
 }
 
-UART_Error_Status_t UART_enuSetcbf(UART_NO_t Copy_enuUART_NO,ptr2fun Ref_cbf,UART_cbf_Type Copy_enucbf_Type)
+UART_Error_Status_t UART_enuSetcbf(UART_NO_t Copy_enuUART_NO, ptr2fun Ref_cbf, UART_cbf_Type Copy_enucbf_Type)
 {
     UART_Error_Status_t Loc_enuUART_Error_Status = Check_UART_NO(Copy_enuUART_NO);
     if (Loc_enuUART_Error_Status == UART_OK && Ref_cbf == nullptr)
     {
         Loc_enuUART_Error_Status = UART_Invalidcbf;
     }
-    if(Loc_enuUART_Error_Status == UART_OK)
+    if (Loc_enuUART_Error_Status == UART_OK)
     {
         Loc_enuUART_Error_Status = Check_UART_cbf_Type(Copy_enucbf_Type);
     }
     if (Loc_enuUART_Error_Status == UART_OK)
     {
-        switch(Copy_enucbf_Type){
-            case UART_Txcbf:
+        switch (Copy_enucbf_Type)
+        {
+        case UART_Txcbf:
             Txcbf[Copy_enuUART_NO] = Ref_cbf;
             break;
-            default:
+        default:
             Rxcbf[Copy_enuUART_NO] = Ref_cbf;
             break;
-
         }
-    }
-    return Loc_enuUART_Error_Status;
-}
-
-typedef enum
-{
-    Idle,
-    Busy
-} UART_State_t;
-
-static UART_State_t TX_UART_States[UART_Count];
-static UART_State_t RX_UART_States[UART_Count];
-
-static u64 TX_Index[UART_Count];
-static u64 RX_Index[UART_Count];
-
-static UART_Buffer_t TX_Buffer[UART_Count];
-static UART_Buffer_t *RX_Buffer[UART_Count];
-
-static inline UART_Error_Status_t Check_TXState(UART_NO_t Copy_enuUART_NO)
-{
-    UART_Error_Status_t Loc_enuUART_Error_Status = UART_OK;
-    if (TX_UART_States[Copy_enuUART_NO] == Busy)
-    {
-        Loc_enuUART_Error_Status = UART_Busy;
-    }
-    return Loc_enuUART_Error_Status;
-}
-static inline UART_Error_Status_t Check_RXState(UART_NO_t Copy_enuUART_NO)
-{
-    UART_Error_Status_t Loc_enuUART_Error_Status = UART_OK;
-    if (RX_UART_States[Copy_enuUART_NO] == Busy)
-    {
-        Loc_enuUART_Error_Status = UART_Busy;
-    }
-    return Loc_enuUART_Error_Status;
-}
-
-UART_Error_Status_t UART_enuSendBuffer(UART_NO_t Copy_enuUART_NO, UART_Buffer_t *Ref_strBuffer)
-{
-    UART_Error_Status_t Loc_enuUART_Error_Status = Check_UART_NO(Copy_enuUART_NO);
-    if (Loc_enuUART_Error_Status == UART_OK)
-    {
-        Loc_enuUART_Error_Status = Check_TXState(Copy_enuUART_NO);
-    }
-    if (Loc_enuUART_Error_Status == UART_OK && Ref_strBuffer == nullptr)
-    {
-        Loc_enuUART_Error_Status = UART_InvalidPtr;
-    }
-    if (Loc_enuUART_Error_Status == UART_OK)
-    {
-        TX_Buffer[Copy_enuUART_NO] = *Ref_strBuffer;
-        TX_Index[Copy_enuUART_NO] = 0;
-        UARTS[Copy_enuUART_NO]->USART_DR = Ref_strBuffer->buffer[0];
-        TX_Index[Copy_enuUART_NO]++;
-        Set_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_TXEIE);
-        TX_UART_States[Copy_enuUART_NO] = Busy;
-    }
-    return Loc_enuUART_Error_Status;
-}
-
-UART_Error_Status_t UART_enuReceiveBuffer(UART_NO_t Copy_enuUART_NO, UART_Buffer_t *Ref_strBuffer)
-{
-    UART_Error_Status_t Loc_enuUART_Error_Status = Check_UART_NO(Copy_enuUART_NO);
-    if (Loc_enuUART_Error_Status == UART_OK)
-    {
-        Loc_enuUART_Error_Status = Check_RXState(Copy_enuUART_NO);
-    }
-    if (Loc_enuUART_Error_Status == UART_OK && Ref_strBuffer == nullptr)
-    {
-        Loc_enuUART_Error_Status = UART_InvalidPtr;
-    }
-    if (Loc_enuUART_Error_Status == UART_OK)
-    {
-        RX_Index[Copy_enuUART_NO] = 0;
-        RX_Buffer[Copy_enuUART_NO] = Ref_strBuffer;
-        RX_UART_States[Copy_enuUART_NO] = Busy;
-        Set_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_RXNEIE);
     }
     return Loc_enuUART_Error_Status;
 }
@@ -498,56 +421,19 @@ static inline void USART_IRQHandler(UART_NO_t Copy_enuUART_NO)
 {
     if (Get_bit(UARTS[Copy_enuUART_NO]->USART_SR, USART_SR_TXE) && Get_bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_TXEIE))
     {
-        if (TX_UART_States[Copy_enuUART_NO] == Busy)
+
+        Clear_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_TXEIE);
+        if (Txcbf[Copy_enuUART_NO] != nullptr)
         {
-            if (TX_Index[Copy_enuUART_NO] < TX_Buffer[Copy_enuUART_NO].size)
-            {
-                UARTS[Copy_enuUART_NO]->USART_DR = TX_Buffer[Copy_enuUART_NO].buffer[TX_Index[Copy_enuUART_NO]];
-                TX_Index[Copy_enuUART_NO]++;
-            }
-            if (TX_Index[Copy_enuUART_NO] == TX_Buffer[Copy_enuUART_NO].size)
-            {
-                TX_Index[Copy_enuUART_NO] = 0;
-                TX_UART_States[Copy_enuUART_NO] = Idle;
-                Clear_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_TXEIE);
-                if (Txcbf[Copy_enuUART_NO] != nullptr)
-                    Txcbf[Copy_enuUART_NO]();
-            }
-        }
-        else
-        {
-            Clear_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_TXEIE);
-            if (Txcbf[Copy_enuUART_NO] != nullptr)
-            {
-                Txcbf[Copy_enuUART_NO]();
-            }
+            Txcbf[Copy_enuUART_NO]();
         }
     }
     if (Get_bit(UARTS[Copy_enuUART_NO]->USART_SR, USART_SR_RXNE) && Get_bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_RXNEIE))
     {
-        if (RX_UART_States[Copy_enuUART_NO] == Busy)
+        Clear_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_RXNEIE);
+        if (Rxcbf[Copy_enuUART_NO] != nullptr)
         {
-            if (RX_Index[Copy_enuUART_NO] < RX_Buffer[Copy_enuUART_NO]->size)
-            {
-                RX_Buffer[Copy_enuUART_NO]->buffer[RX_Index[Copy_enuUART_NO]] = UARTS[Copy_enuUART_NO]->USART_DR;
-                RX_Index[Copy_enuUART_NO]++;
-            }
-            if (RX_Index[Copy_enuUART_NO] == RX_Buffer[Copy_enuUART_NO]->size)
-            {
-                RX_Index[Copy_enuUART_NO] = 0;
-                RX_UART_States[Copy_enuUART_NO] = Idle;
-                Clear_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_RXNEIE);
-                if (Rxcbf[Copy_enuUART_NO] != nullptr)
-                    Rxcbf[Copy_enuUART_NO]();
-            }
-        }
-        else
-        {
-            Clear_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_RXNEIE);
-            if (Rxcbf[Copy_enuUART_NO] != nullptr)
-            {
-                Rxcbf[Copy_enuUART_NO]();
-            }
+            Rxcbf[Copy_enuUART_NO]();
         }
     }
 }
@@ -650,7 +536,7 @@ UART_Error_Status_t UART_enuDRAddress(UART_NO_t Copy_enuUART_NO, u32 **Ref_u32DR
     }
     if (Loc_enuUART_Error_Status == UART_OK)
     {
-        *Ref_u32DR = (u32*)&UARTS[Copy_enuUART_NO]->USART_DR; 
+        *Ref_u32DR = (u32 *)&UARTS[Copy_enuUART_NO]->USART_DR;
     }
     return Loc_enuUART_Error_Status;
 }

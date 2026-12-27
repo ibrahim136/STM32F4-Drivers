@@ -27,11 +27,12 @@ typedef struct
 } HSerial_Internal_t;
 
 static HSerial_Error_Status_t HSerial_enuSendBuffer(const HSerial_inst_t *Ref_strHSerialInst, HSerial_Buffer_t *Ref_strHSerialBuffer);
+static HSerial_Error_Status_t HSerial_enuRecvBuffer(const HSerial_inst_t *Ref_strHSerialInst, HSerial_Buffer_t *Ref_strHSerialBuffer);
 
 static HSerial_Internal_t HSerial_Pool[UART_Count + SPI_Count] = {
     [0 ...(UART_Count + SPI_Count - 1)] =
         {
-            .pub = {.SendBuffer = HSerial_enuSendBuffer}}};
+            .pub = {.SendBuffer = HSerial_enuSendBuffer, .RecvBuffer = HSerial_enuRecvBuffer}}};
 static const Peripheral_t Pheripheral_Busses[UART_Count + SPI_Count] =
     {Peripheral_USART1,
      Peripheral_USART2,
@@ -40,6 +41,86 @@ static const Peripheral_t Pheripheral_Busses[UART_Count + SPI_Count] =
      Peripheral_SPI2,
      Peripheral_SPI3,
      Peripheral_SPI4};
+typedef struct
+{
+    GPIO_Port_t port;
+    GPIO_PIN_Number_t pin;
+    GPIO_PIN_Alernative_Func_t af;
+    u8 bus_idx;
+} HSerial_PinInfo_t;
+
+static const Peripheral_t GPIO_RCC_Clocks[GPIO_Count] =
+    {
+        [GPIO_PORTA] = Peripheral_GPIOA,
+        [GPIO_PORTB] = Peripheral_GPIOB,
+        [GPIO_PORTC] = Peripheral_GPIOC,
+        [GPIO_PORTD] = Peripheral_GPIOD,
+        [GPIO_PORTE] = Peripheral_GPIOE,
+        [GPIO_PORTH] = Peripheral_GPIOH};
+
+static const HSerial_PinInfo_t UART_TX_Map[UART_TX_Count] =
+    {
+        [UART1_TX_PA9] = {GPIO_PORTA, PIN9, AF7, UART1},
+        [UART1_TX_PB6] = {GPIO_PORTB, PIN6, AF7, UART1},
+        [UART2_TX_PA2] = {GPIO_PORTA, PIN2, AF7, UART2},
+        [UART2_TX_PD5] = {GPIO_PORTD, PIN5, AF7, UART2},
+        [UART6_TX_PA11] = {GPIO_PORTA, PIN11, AF8, UART6},
+        [UART6_TX_PC6] = {GPIO_PORTC, PIN6, AF8, UART6}};
+
+static const HSerial_PinInfo_t UART_RX_Map[UART_RX_Count] =
+    {
+        [UART1_RX_PA10] = {GPIO_PORTA, PIN10, AF7, UART1},
+        [UART1_RX_PB7] = {GPIO_PORTB, PIN7, AF7, UART1},
+        [UART2_RX_PA3] = {GPIO_PORTA, PIN3, AF7, UART2},
+        [UART2_RX_PD6] = {GPIO_PORTD, PIN6, AF7, UART2},
+        [UART6_RX_PA12] = {GPIO_PORTA, PIN12, AF8, UART6},
+        [UART6_RX_PC7] = {GPIO_PORTC, PIN7, AF8, UART6}};
+
+static const HSerial_PinInfo_t SPI_SCK_Map[SPI_SCK_Count] =
+    {
+        [SPI1_SCK_PA5] = {GPIO_PORTA, PIN5, AF5, UART_Count + SPI_1},
+        [SPI1_SCK_PB3] = {GPIO_PORTB, PIN3, AF5, UART_Count + SPI_1},
+        [SPI2_SCK_PB10] = {GPIO_PORTB, PIN10, AF5, UART_Count + SPI_2},
+        [SPI2_SCK_PB13] = {GPIO_PORTB, PIN13, AF5, UART_Count + SPI_2},
+        [SPI2_SCK_PD3] = {GPIO_PORTD, PIN3, AF5, UART_Count + SPI_2},
+        [SPI3_SCK_PB3] = {GPIO_PORTB, PIN3, AF6, UART_Count + SPI_3},
+        [SPI3_SCK_PC10] = {GPIO_PORTC, PIN10, AF6, UART_Count + SPI_3},
+        [SPI4_SCK_PE2] = {GPIO_PORTE, PIN2, AF5, UART_Count + SPI_4},
+        [SPI4_SCK_PE12] = {GPIO_PORTE, PIN12, AF5, UART_Count + SPI_4}};
+
+static const HSerial_PinInfo_t SPI_MISO_Map[SPI_MISO_Count] =
+    {
+        [SPI1_MISO_PA6] = {GPIO_PORTA, PIN6, AF5, UART_Count + SPI_1},
+        [SPI1_MISO_PB4] = {GPIO_PORTB, PIN4, AF5, UART_Count + SPI_1},
+        [SPI2_MISO_PB14] = {GPIO_PORTB, PIN14, AF5, UART_Count + SPI_2},
+        [SPI2_MISO_PC2] = {GPIO_PORTC, PIN2, AF5, UART_Count + SPI_2},
+        [SPI3_MISO_PB4] = {GPIO_PORTB, PIN4, AF6, UART_Count + SPI_3},
+        [SPI3_MISO_PC11] = {GPIO_PORTC, PIN11, AF6, UART_Count + SPI_3},
+        [SPI4_MISO_PE5] = {GPIO_PORTE, PIN5, AF5, UART_Count + SPI_4},
+        [SPI4_MISO_PE13] = {GPIO_PORTE, PIN13, AF5, UART_Count + SPI_4}};
+
+static const HSerial_PinInfo_t SPI_MOSI_Map[SPI_MOSI_Count] =
+    {
+        [SPI1_MOSI_PA7] = {GPIO_PORTA, PIN7, AF5, UART_Count + SPI_1},
+        [SPI1_MOSI_PB5] = {GPIO_PORTB, PIN5, AF5, UART_Count + SPI_1},
+        [SPI2_MOSI_PB15] = {GPIO_PORTB, PIN15, AF5, UART_Count + SPI_2},
+        [SPI2_MOSI_PC3] = {GPIO_PORTC, PIN3, AF5, UART_Count + SPI_2},
+        [SPI3_MOSI_PB5] = {GPIO_PORTB, PIN5, AF6, UART_Count + SPI_3},
+        [SPI3_MOSI_PC12] = {GPIO_PORTC, PIN12, AF6, UART_Count + SPI_3},
+        [SPI3_MOSI_PD6] = {GPIO_PORTD, PIN6, AF5, UART_Count + SPI_3},
+        [SPI4_MOSI_PE6] = {GPIO_PORTE, PIN6, AF5, UART_Count + SPI_4},
+        [SPI4_MOSI_PE14] = {GPIO_PORTE, PIN14, AF5, UART_Count + SPI_4}};
+
+static const HSerial_PinInfo_t SPI_NSS_Map[SPI_NSS_Count] =
+    {
+        [SPI1_NSS_PA4] = {GPIO_PORTA, PIN4, AF5, UART_Count + SPI_1},
+        [SPI1_NSS_PA15] = {GPIO_PORTA, PIN15, AF5, UART_Count + SPI_1},
+        [SPI2_NSS_PB9] = {GPIO_PORTB, PIN9, AF5, UART_Count + SPI_2},
+        [SPI2_NSS_PB12] = {GPIO_PORTB, PIN12, AF5, UART_Count + SPI_2},
+        [SPI3_NSS_PA4] = {GPIO_PORTA, PIN4, AF6, UART_Count + SPI_3},
+        [SPI3_NSS_PA15] = {GPIO_PORTA, PIN15, AF6, UART_Count + SPI_3},
+        [SPI4_NSS_PE4] = {GPIO_PORTE, PIN4, AF5, UART_Count + SPI_4},
+        [SPI4_NSS_PE11] = {GPIO_PORTE, PIN11, AF5, UART_Count + SPI_4}};
 static const NVIC_IRQ_t Peripheral_IRQs[UART_Count + SPI_Count] =
     {
         NVIC_IRQ_USART1,
@@ -237,6 +318,138 @@ static inline HSerial_Error_Status_t RCC_to_HSerial_Error(RCC_Error_Status_t Cop
     return Loc_enuHSerial_Error_Status;
 }
 
+static inline HSerial_Error_Status_t HSerial_Check_PIN_Conf(HSerial_cfg_t *Ref_strcfg)
+{
+    HSerial_Error_Status_t Loc_enuHSerial_Error_Status = HSerial_OK;
+    switch (Ref_strcfg->Bus)
+    {
+    case BUS_UART:
+        if (Ref_strcfg->UART_PINs.TX > UART_TX_NotUsed || Ref_strcfg->UART_PINs.TX == UART_TX_Count)
+        {
+            Loc_enuHSerial_Error_Status = HSerial_InvalidPINConf;
+            break;
+        }
+        if ((Ref_strcfg->UART_cfg.Transmitter == Transmitter_Enable && Ref_strcfg->UART_PINs.TX == UART_TX_NotUsed) ||
+            (Ref_strcfg->UART_cfg.Transmitter == Transmitter_Disable && Ref_strcfg->UART_PINs.TX != UART_TX_NotUsed))
+        {
+            Loc_enuHSerial_Error_Status = HSerial_InvalidPINConf;
+            break;
+        }
+        if (Ref_strcfg->UART_PINs.TX != UART_TX_NotUsed && UART_TX_Map[Ref_strcfg->UART_PINs.TX].bus_idx != Ref_strcfg->UART_No)
+            Loc_enuHSerial_Error_Status = HSerial_InvalidPINConf;
+        if (Ref_strcfg->UART_PINs.RX > UART_RX_NotUsed || Ref_strcfg->UART_PINs.RX == UART_RX_Count)
+        {
+            Loc_enuHSerial_Error_Status = HSerial_InvalidPINConf;
+            break;
+        }
+        if ((Ref_strcfg->UART_cfg.Reciever == Reciever_Enable && Ref_strcfg->UART_PINs.RX == UART_RX_NotUsed) ||
+            (Ref_strcfg->UART_cfg.Reciever == Reciever_Disable && Ref_strcfg->UART_PINs.RX != UART_RX_NotUsed))
+        {
+            Loc_enuHSerial_Error_Status = HSerial_InvalidPINConf;
+            break;
+        }
+        if (Ref_strcfg->UART_PINs.RX != UART_RX_NotUsed && UART_RX_Map[Ref_strcfg->UART_PINs.RX].bus_idx != Ref_strcfg->UART_No)
+            Loc_enuHSerial_Error_Status = HSerial_InvalidPINConf;
+        break;
+    default:
+        if (Ref_strcfg->SPI_PINs.SCK >= SPI_SCK_Count)
+        {
+            Loc_enuHSerial_Error_Status = HSerial_InvalidPINConf;
+            break;
+        }
+        if (SPI_SCK_Map[Ref_strcfg->SPI_PINs.SCK].bus_idx != (UART_Count + Ref_strcfg->SPI_No))
+            Loc_enuHSerial_Error_Status = HSerial_InvalidPINConf;
+
+        if (Ref_strcfg->SPI_PINs.MOSI > SPI_MOSI_NotUsed || Ref_strcfg->SPI_PINs.MOSI == SPI_MOSI_Count)
+        {
+            Loc_enuHSerial_Error_Status = HSerial_InvalidPINConf;
+            break;
+        }
+        if (Ref_strcfg->SPI_PINs.MOSI != SPI_MOSI_NotUsed && SPI_MOSI_Map[Ref_strcfg->SPI_PINs.MOSI].bus_idx != (UART_Count + Ref_strcfg->SPI_No))
+            Loc_enuHSerial_Error_Status = HSerial_InvalidPINConf;
+
+        if (Ref_strcfg->SPI_PINs.MISO > SPI_MISO_NotUsed || Ref_strcfg->SPI_PINs.MISO == SPI_MISO_Count)
+        {
+            Loc_enuHSerial_Error_Status = HSerial_InvalidPINConf;
+            break;
+        }
+        if (Ref_strcfg->SPI_PINs.MISO != SPI_MISO_NotUsed && SPI_MISO_Map[Ref_strcfg->SPI_PINs.MISO].bus_idx != (UART_Count + Ref_strcfg->SPI_No))
+            Loc_enuHSerial_Error_Status = HSerial_InvalidPINConf;
+
+        if (Ref_strcfg->SPI_PINs.NSS > SPI_NSS_NotUsed || Ref_strcfg->SPI_PINs.NSS == SPI_NSS_Count)
+        {
+            Loc_enuHSerial_Error_Status = HSerial_InvalidPINConf;
+            break;
+        }
+        if (Ref_strcfg->SPI_PINs.NSS != SPI_NSS_NotUsed && SPI_NSS_Map[Ref_strcfg->SPI_PINs.NSS].bus_idx != (UART_Count + Ref_strcfg->SPI_No))
+            Loc_enuHSerial_Error_Status = HSerial_InvalidPINConf;
+    }
+    return Loc_enuHSerial_Error_Status;
+}
+
+static inline void HSerial_InitPin(HSerial_cfg_t *Ref_strcfg)
+{
+    PIN_PORT_Conf_t temp;
+    temp.PIN_Mode = Mode_Alternate_Function;
+    temp.PIN_Type = Push_Pull;
+    temp.PIN_Speed = High_Speed;
+    temp.PIN_PUPD = No_pull_up_pull_down;
+
+    switch (Ref_strcfg->Bus)
+    {
+
+    case BUS_UART:
+        if (Ref_strcfg->UART_PINs.TX != UART_TX_NotUsed)
+        {
+            temp.PORT = UART_TX_Map[Ref_strcfg->UART_PINs.TX].port;
+            temp.PIN = UART_TX_Map[Ref_strcfg->UART_PINs.TX].pin;
+            temp.PIN_AF = UART_TX_Map[Ref_strcfg->UART_PINs.TX].af;
+            RCC_enuCTRLPeripheral(GPIO_RCC_Clocks[temp.PORT], Peripheral_Enable);
+            GPIO_enuPinInit(&temp);
+        }
+        if (Ref_strcfg->UART_PINs.RX != UART_RX_NotUsed)
+        {
+            temp.PORT = UART_RX_Map[Ref_strcfg->UART_PINs.RX].port;
+            temp.PIN = UART_RX_Map[Ref_strcfg->UART_PINs.RX].pin;
+            temp.PIN_AF = UART_RX_Map[Ref_strcfg->UART_PINs.RX].af;
+            RCC_enuCTRLPeripheral(GPIO_RCC_Clocks[temp.PORT], Peripheral_Enable);
+            GPIO_enuPinInit(&temp);
+        }
+        break;
+    default:
+        temp.PORT = SPI_SCK_Map[Ref_strcfg->SPI_PINs.SCK].port;
+        temp.PIN = SPI_SCK_Map[Ref_strcfg->SPI_PINs.SCK].pin;
+        temp.PIN_AF = SPI_SCK_Map[Ref_strcfg->SPI_PINs.SCK].af;
+        RCC_enuCTRLPeripheral(GPIO_RCC_Clocks[temp.PORT], Peripheral_Enable);
+        GPIO_enuPinInit(&temp);
+        if (Ref_strcfg->SPI_PINs.MOSI != SPI_MOSI_NotUsed)
+        {
+            temp.PORT = SPI_MOSI_Map[Ref_strcfg->SPI_PINs.MOSI].port;
+            temp.PIN = SPI_MOSI_Map[Ref_strcfg->SPI_PINs.MOSI].pin;
+            temp.PIN_AF = SPI_MOSI_Map[Ref_strcfg->SPI_PINs.MOSI].af;
+            RCC_enuCTRLPeripheral(GPIO_RCC_Clocks[temp.PORT], Peripheral_Enable);
+            GPIO_enuPinInit(&temp);
+        }
+        if (Ref_strcfg->SPI_PINs.MISO != SPI_MISO_NotUsed)
+        {
+            temp.PORT = SPI_MISO_Map[Ref_strcfg->SPI_PINs.MISO].port;
+            temp.PIN = SPI_MISO_Map[Ref_strcfg->SPI_PINs.MISO].pin;
+            temp.PIN_AF = SPI_MISO_Map[Ref_strcfg->SPI_PINs.MISO].af;
+            RCC_enuCTRLPeripheral(GPIO_RCC_Clocks[temp.PORT], Peripheral_Enable);
+            GPIO_enuPinInit(&temp);
+        }
+        if (Ref_strcfg->SPI_PINs.NSS != SPI_NSS_NotUsed)
+        {
+            temp.PORT = SPI_NSS_Map[Ref_strcfg->SPI_PINs.NSS].port;
+            temp.PIN = SPI_NSS_Map[Ref_strcfg->SPI_PINs.NSS].pin;
+            temp.PIN_AF = SPI_NSS_Map[Ref_strcfg->SPI_PINs.NSS].af;
+            RCC_enuCTRLPeripheral(GPIO_RCC_Clocks[temp.PORT], Peripheral_Enable);
+            GPIO_enuPinInit(&temp);
+        }
+        break;
+    }
+}
+
 HSerial_Error_Status_t HSerial_Init_CreateInstance(HSerial_cfg_t *Ref_strcfg, const HSerial_inst_t **Ref_strinst)
 {
     HSerial_Error_Status_t Loc_enuHSerial_Error_Status = HSerial_OK;
@@ -256,6 +469,29 @@ HSerial_Error_Status_t HSerial_Init_CreateInstance(HSerial_cfg_t *Ref_strcfg, co
     if (Loc_enuHSerial_Error_Status == HSerial_OK && Ref_strcfg->Bus == BUS_SPI && Ref_strcfg->SPI_No >= SPI_Count)
     {
         Loc_enuHSerial_Error_Status = SPI_to_HSerial_Error(SPI_InvalidSPINo);
+    }
+    if (Loc_enuHSerial_Error_Status == HSerial_OK)
+    {
+        Loc_enuHSerial_Error_Status = HSerial_Check_PIN_Conf(Ref_strcfg);
+    }
+    if (Loc_enuHSerial_Error_Status == HSerial_OK)
+    {
+        switch (Ref_strcfg->Bus)
+        {
+        case BUS_UART:
+            if (HSerial_Pool[Ref_strcfg->UART_No].Tx_State == Busy || HSerial_Pool[Ref_strcfg->UART_No].Rx_State == Busy)
+            {
+                Loc_enuHSerial_Error_Status = UART_to_HSerial_Error(UART_Busy);
+            }
+            break;
+        default:
+            if (HSerial_Pool[UART_Count + Ref_strcfg->SPI_No].Tx_State == Busy || HSerial_Pool[UART_Count + Ref_strcfg->SPI_No].Rx_State == Busy)
+            {
+                Loc_enuHSerial_Error_Status = SPI_to_HSerial_Error(SPI_Busy);
+            }
+
+            break;
+        }
     }
     if (Loc_enuHSerial_Error_Status == HSerial_OK)
     {
@@ -293,17 +529,21 @@ HSerial_Error_Status_t HSerial_Init_CreateInstance(HSerial_cfg_t *Ref_strcfg, co
             }
         }
     }
-    if(Loc_enuHSerial_Error_Status == HSerial_OK)
+    if (Loc_enuHSerial_Error_Status == HSerial_OK)
+    {
+        HSerial_InitPin(Ref_strcfg);
+    }
+    if (Loc_enuHSerial_Error_Status == HSerial_OK)
     {
         switch (Ref_strcfg->Bus)
-            {
-            case BUS_UART:
-                NVIC_enuEnableIRQ(Peripheral_IRQs[Ref_strcfg->UART_No]);
-                break;
-            default:
-                NVIC_enuEnableIRQ(Peripheral_IRQs[UART_Count+Ref_strcfg->SPI_No]);
-                break;
-            }
+        {
+        case BUS_UART:
+            NVIC_enuEnableIRQ(Peripheral_IRQs[Ref_strcfg->UART_No]);
+            break;
+        default:
+            NVIC_enuEnableIRQ(Peripheral_IRQs[UART_Count + Ref_strcfg->SPI_No]);
+            break;
+        }
     }
     if (Loc_enuHSerial_Error_Status == HSerial_OK)
     {
@@ -332,17 +572,40 @@ static HSerial_Error_Status_t HSerial_enuSendBuffer(const HSerial_inst_t *Ref_st
     {
         Loc_enuHSerial_Error_Status = HSerial_InvalidPtr;
     }
+    HSerial_Internal_t *Loc_strHSerial_Internal = (HSerial_Internal_t *)Ref_strHSerialInst;
     if (Loc_enuHSerial_Error_Status == HSerial_OK)
     {
-        HSerial_Internal_t *Loc_strHSerial_Internal = (HSerial_Internal_t *)Ref_strHSerialInst;
+        switch (Loc_strHSerial_Internal->cfg.Bus)
+        {
+        case BUS_UART:
+            if (Loc_strHSerial_Internal->cfg.UART_PINs.TX == UART_TX_NotUsed)
+            {
+                Loc_enuHSerial_Error_Status = HSerial_TransmitterNotUsed;
+            }
+            break;
+        default:
+            if (Loc_strHSerial_Internal->cfg.SPI_cfg.MSTR == Master_Mode && Loc_strHSerial_Internal->cfg.SPI_PINs.MOSI == SPI_MOSI_NotUsed)
+            {
+                Loc_enuHSerial_Error_Status = HSerial_TransmitterNotUsed;
+            }
+            if (Loc_strHSerial_Internal->cfg.SPI_cfg.MSTR == Slave_Mode && Loc_strHSerial_Internal->cfg.SPI_PINs.MISO == SPI_MISO_NotUsed)
+            {
+                Loc_enuHSerial_Error_Status = HSerial_TransmitterNotUsed;
+            }
+        }
+    }
+    if (Loc_enuHSerial_Error_Status == HSerial_OK)
+    {
         Loc_enuHSerial_Error_Status = HSerial_enuSendBufferHelper(Loc_strHSerial_Internal, Ref_strHSerialBuffer);
     }
     return Loc_enuHSerial_Error_Status;
 }
 
-static inline void Tx_SendBuffer_Handler(u8 Copy_enuBUS_NO)
+static inline void SendBuffer_Handler(u8 Copy_enuBUS_NO)
 {
     HSerial_Internal_t *me = &HSerial_Pool[Copy_enuBUS_NO];
+    HSerial_Error_Status_t Loc_enuHSerial_Error_Status = HSerial_OK;
+
     if (me->Tx_State == Busy)
     {
         me->TX_Index++;
@@ -351,10 +614,20 @@ static inline void Tx_SendBuffer_Handler(u8 Copy_enuBUS_NO)
             switch (me->cfg.Bus)
             {
             case BUS_UART:
-                UART_enuSendByte(me->cfg.UART_No, me->TX_Buffer.buffer[me->TX_Index]);
+                Loc_enuHSerial_Error_Status = UART_to_HSerial_Error(UART_enuSendByte(me->cfg.UART_No, me->TX_Buffer.buffer[me->TX_Index]));
+                if (Loc_enuHSerial_Error_Status != HSerial_OK)
+                {
+                    me->Tx_State = Idle;
+                    me->TX_Index = 0;
+                }
                 break;
             default:
-                SPI_enuSendRecieve(me->cfg.SPI_No, me->TX_Buffer.buffer[me->TX_Index], nullptr);
+                Loc_enuHSerial_Error_Status = SPI_to_HSerial_Error(SPI_enuSendRecieve(me->cfg.SPI_No, me->TX_Buffer.buffer[me->TX_Index], nullptr));
+                if (Loc_enuHSerial_Error_Status != HSerial_OK)
+                {
+                    me->Tx_State = Idle;
+                    me->TX_Index = 0;
+                }
                 break;
             }
         }
@@ -370,23 +643,23 @@ static inline void Tx_SendBuffer_Handler(u8 Copy_enuBUS_NO)
     }
 }
 
-static void UART1_Tx_SendBuffer_Wrapper(void) { Tx_SendBuffer_Handler(UART1); }
-static void UART2_Tx_SendBuffer_Wrapper(void) { Tx_SendBuffer_Handler(UART2); }
-static void UART6_Tx_SendBuffer_Wrapper(void) { Tx_SendBuffer_Handler(UART6); }
-static void SPI1_Tx_SendBuffer_Wrapper(void) { Tx_SendBuffer_Handler(UART_Count + SPI_1); }
-static void SPI2_Tx_SendBuffer_Wrapper(void) { Tx_SendBuffer_Handler(UART_Count + SPI_2); }
-static void SPI3_Tx_SendBuffer_Wrapper(void) { Tx_SendBuffer_Handler(UART_Count + SPI_3); }
-static void SPI4_Tx_SendBuffer_Wrapper(void) { Tx_SendBuffer_Handler(UART_Count + SPI_4); }
+static void UART1_SendBuffer_Wrapper(void) { SendBuffer_Handler(UART1); }
+static void UART2_SendBuffer_Wrapper(void) { SendBuffer_Handler(UART2); }
+static void UART6_SendBuffer_Wrapper(void) { SendBuffer_Handler(UART6); }
+static void SPI1_SendBuffer_Wrapper(void) { SendBuffer_Handler(UART_Count + SPI_1); }
+static void SPI2_SendBuffer_Wrapper(void) { SendBuffer_Handler(UART_Count + SPI_2); }
+static void SPI3_SendBuffer_Wrapper(void) { SendBuffer_Handler(UART_Count + SPI_3); }
+static void SPI4_SendBuffer_Wrapper(void) { SendBuffer_Handler(UART_Count + SPI_4); }
 
-static const ptr2fun Tx_SendBuffer_Handlers[UART_Count + SPI_Count] =
+static const ptr2fun SendBuffer_Handlers[UART_Count + SPI_Count] =
     {
-        UART1_Tx_SendBuffer_Wrapper,
-        UART2_Tx_SendBuffer_Wrapper,
-        UART6_Tx_SendBuffer_Wrapper,
-        SPI1_Tx_SendBuffer_Wrapper,
-        SPI2_Tx_SendBuffer_Wrapper,
-        SPI3_Tx_SendBuffer_Wrapper,
-        SPI4_Tx_SendBuffer_Wrapper};
+        UART1_SendBuffer_Wrapper,
+        UART2_SendBuffer_Wrapper,
+        UART6_SendBuffer_Wrapper,
+        SPI1_SendBuffer_Wrapper,
+        SPI2_SendBuffer_Wrapper,
+        SPI3_SendBuffer_Wrapper,
+        SPI4_SendBuffer_Wrapper};
 
 static inline HSerial_Error_Status_t HSerial_enuSendBufferHelper(HSerial_Internal_t *Ref_strHSerial_Internal, HSerial_Buffer_t *Ref_strHSerialBuffer)
 {
@@ -412,14 +685,14 @@ static inline HSerial_Error_Status_t HSerial_enuSendBufferHelper(HSerial_Interna
         {
         case BUS_UART:
             UART_enuSetcbf(Ref_strHSerial_Internal->cfg.UART_No,
-                           Tx_SendBuffer_Handlers[Ref_strHSerial_Internal->cfg.UART_No], UART_Txcbf);
+                           SendBuffer_Handlers[Ref_strHSerial_Internal->cfg.UART_No], UART_Txcbf);
             Loc_enuHSerial_Error_Status =
 
                 UART_to_HSerial_Error(UART_enuSendByte(Ref_strHSerial_Internal->cfg.UART_No,
                                                        Ref_strHSerial_Internal->TX_Buffer.buffer[Ref_strHSerial_Internal->TX_Index]));
             break;
         default:
-            SPI_enuSetCbf(Ref_strHSerial_Internal->cfg.SPI_No, Tx_SendBuffer_Handlers[UART_Count + Ref_strHSerial_Internal->cfg.SPI_No]);
+            SPI_enuSetCbf(Ref_strHSerial_Internal->cfg.SPI_No, SendBuffer_Handlers[UART_Count + Ref_strHSerial_Internal->cfg.SPI_No]);
             Loc_enuHSerial_Error_Status =
                 SPI_to_HSerial_Error(SPI_enuSendRecieve(Ref_strHSerial_Internal->cfg.SPI_No, Ref_strHSerial_Internal->TX_Buffer.buffer[Ref_strHSerial_Internal->TX_Index], nullptr));
         }
@@ -428,5 +701,13 @@ static inline HSerial_Error_Status_t HSerial_enuSendBufferHelper(HSerial_Interna
             Ref_strHSerial_Internal->Tx_State = Idle;
         }
     }
+    return Loc_enuHSerial_Error_Status;
+}
+
+static HSerial_Error_Status_t HSerial_enuRecvBuffer(const HSerial_inst_t *Ref_strHSerialInst, HSerial_Buffer_t *Ref_strHSerialBuffer)
+{
+    HSerial_Error_Status_t Loc_enuHSerial_Error_Status = HSerial_OK;
+
+
     return Loc_enuHSerial_Error_Status;
 }
