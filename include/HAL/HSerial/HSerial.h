@@ -19,8 +19,12 @@ typedef enum
     HSerial_InvalidBus,
     HSerial_InvalidPtr,
     HSerial_InvalidPINConf,
+    
 
     HSerial_TransmitterNotUsed,
+    HSerial_ReceiverNotUsed,
+
+    HSerial_InvalidCbf_Type,
 
     HSerial_UART_InvalidParam,
     HSerial_UART_InvalidUART_NO,
@@ -197,11 +201,18 @@ typedef struct
     u64 size;
 }HSerial_Buffer_t;
 
+typedef enum{
+    HSerial_TXCbf,
+    HSerial_RXCbf
+}HSerial_Cbf_Type;
 
 typedef struct HSerial_inst_s HSerial_inst_t;
 
 typedef HSerial_Error_Status_t (*SendRecievePtr2fun)
 (const HSerial_inst_t *HSerialInst, HSerial_Buffer_t *Buff);
+
+typedef HSerial_Error_Status_t (*SetCbfPtr2fun)
+(const HSerial_inst_t *HSerialInst, ptr2fun cbf,HSerial_Cbf_Type Cbf_Type);
 
 struct HSerial_inst_s
 {
@@ -209,10 +220,11 @@ struct HSerial_inst_s
     const SendRecievePtr2fun RecvBuffer;
     const SendRecievePtr2fun SendBufferDMA;
     const SendRecievePtr2fun RecvBufferDMA;
-    const ptr2fun SetCbf;  
+    const SetCbfPtr2fun SetCbf;  
 };
 
 
 HSerial_Error_Status_t HSerial_Init_CreateInstance(HSerial_cfg_t *cfg, const HSerial_inst_t **inst);
+
 
 #endif

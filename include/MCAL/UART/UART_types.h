@@ -44,8 +44,7 @@ typedef enum
     UART_Invalidcbf_Type,
 
     UART_Busy,
-    UART_NO_DATA,
-    UART_Invalidcbf
+    UART_NO_DATA
 
 } UART_Error_Status_t;
 

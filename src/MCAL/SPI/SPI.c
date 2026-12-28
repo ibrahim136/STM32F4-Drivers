@@ -233,10 +233,6 @@ static ptr2fun SPI_Cbf[SPI_Count] = {nullptr};
 SPI_Error_Status_t SPI_enuSetCbf(SPI_No_t Copy_enuSPI_No, ptr2fun Ref_SPICbf)
 {
     SPI_Error_Status_t Loc_enuSPI_Error_Status = check_SPI_no(Copy_enuSPI_No);
-    if (Loc_enuSPI_Error_Status == SPI_OK && Ref_SPICbf == nullptr)
-    {
-        Loc_enuSPI_Error_Status = SPI_InvalidPtr;
-    }
     if (Loc_enuSPI_Error_Status == SPI_OK)
     {
         SPI_Cbf[Copy_enuSPI_No] = Ref_SPICbf;

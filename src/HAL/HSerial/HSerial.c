@@ -16,23 +16,24 @@ typedef struct
 {
     HSerial_inst_t pub;
     HSerial_cfg_t cfg;
-    volatile ptr2fun Txcbfun;
-    volatile ptr2fun Rxcbfun;
-    volatile State_t Tx_State;
-    volatile State_t Rx_State;
+    volatile ptr2fun TXcbfun;
+    volatile ptr2fun RXcbfun;
+    volatile State_t TX_State;
+    volatile State_t RX_State;
     volatile u64 TX_Index;
-    volatile u64 Rx_Index;
+    volatile u64 RX_Index;
     volatile HSerial_Buffer_t TX_Buffer;
     volatile HSerial_Buffer_t RX_Buffer;
 } HSerial_Internal_t;
 
 static HSerial_Error_Status_t HSerial_enuSendBuffer(const HSerial_inst_t *Ref_strHSerialInst, HSerial_Buffer_t *Ref_strHSerialBuffer);
 static HSerial_Error_Status_t HSerial_enuRecvBuffer(const HSerial_inst_t *Ref_strHSerialInst, HSerial_Buffer_t *Ref_strHSerialBuffer);
+static HSerial_Error_Status_t HSerial_enuSetCbf(const HSerial_inst_t *HSerialInst, ptr2fun cbf, HSerial_Cbf_Type Cbf_Type);
 
 static HSerial_Internal_t HSerial_Pool[UART_Count + SPI_Count] = {
     [0 ...(UART_Count + SPI_Count - 1)] =
         {
-            .pub = {.SendBuffer = HSerial_enuSendBuffer, .RecvBuffer = HSerial_enuRecvBuffer}}};
+            .pub = {.SendBuffer = HSerial_enuSendBuffer, .RecvBuffer = HSerial_enuRecvBuffer, .SetCbf = HSerial_enuSetCbf}}};
 static const Peripheral_t Pheripheral_Busses[UART_Count + SPI_Count] =
     {Peripheral_USART1,
      Peripheral_USART2,
@@ -209,11 +210,8 @@ static inline HSerial_Error_Status_t UART_to_HSerial_Error(UART_Error_Status_t C
     case UART_Busy:
         Loc_enuHSerial_Error_Status = HSerial_UART_Busy;
         break;
-    case UART_NO_DATA:
-        Loc_enuHSerial_Error_Status = HSerial_UART_NO_DATA;
-        break;
     default:
-        Loc_enuHSerial_Error_Status = HSerial_UART_Invalidcbf;
+        Loc_enuHSerial_Error_Status = HSerial_UART_NO_DATA;
         break;
     }
     return Loc_enuHSerial_Error_Status;
@@ -479,13 +477,13 @@ HSerial_Error_Status_t HSerial_Init_CreateInstance(HSerial_cfg_t *Ref_strcfg, co
         switch (Ref_strcfg->Bus)
         {
         case BUS_UART:
-            if (HSerial_Pool[Ref_strcfg->UART_No].Tx_State == Busy || HSerial_Pool[Ref_strcfg->UART_No].Rx_State == Busy)
+            if (HSerial_Pool[Ref_strcfg->UART_No].TX_State == Busy || HSerial_Pool[Ref_strcfg->UART_No].RX_State == Busy)
             {
                 Loc_enuHSerial_Error_Status = UART_to_HSerial_Error(UART_Busy);
             }
             break;
         default:
-            if (HSerial_Pool[UART_Count + Ref_strcfg->SPI_No].Tx_State == Busy || HSerial_Pool[UART_Count + Ref_strcfg->SPI_No].Rx_State == Busy)
+            if (HSerial_Pool[UART_Count + Ref_strcfg->SPI_No].TX_State == Busy || HSerial_Pool[UART_Count + Ref_strcfg->SPI_No].RX_State == Busy)
             {
                 Loc_enuHSerial_Error_Status = SPI_to_HSerial_Error(SPI_Busy);
             }
@@ -606,7 +604,7 @@ static inline void SendBuffer_Handler(u8 Copy_enuBUS_NO)
     HSerial_Internal_t *me = &HSerial_Pool[Copy_enuBUS_NO];
     HSerial_Error_Status_t Loc_enuHSerial_Error_Status = HSerial_OK;
 
-    if (me->Tx_State == Busy)
+    if (me->TX_State == Busy)
     {
         me->TX_Index++;
         if (me->TX_Index < me->TX_Buffer.size)
@@ -617,7 +615,7 @@ static inline void SendBuffer_Handler(u8 Copy_enuBUS_NO)
                 Loc_enuHSerial_Error_Status = UART_to_HSerial_Error(UART_enuSendByte(me->cfg.UART_No, me->TX_Buffer.buffer[me->TX_Index]));
                 if (Loc_enuHSerial_Error_Status != HSerial_OK)
                 {
-                    me->Tx_State = Idle;
+                    me->TX_State = Idle;
                     me->TX_Index = 0;
                 }
                 break;
@@ -625,7 +623,7 @@ static inline void SendBuffer_Handler(u8 Copy_enuBUS_NO)
                 Loc_enuHSerial_Error_Status = SPI_to_HSerial_Error(SPI_enuSendRecieve(me->cfg.SPI_No, me->TX_Buffer.buffer[me->TX_Index], nullptr));
                 if (Loc_enuHSerial_Error_Status != HSerial_OK)
                 {
-                    me->Tx_State = Idle;
+                    me->TX_State = Idle;
                     me->TX_Index = 0;
                 }
                 break;
@@ -633,11 +631,11 @@ static inline void SendBuffer_Handler(u8 Copy_enuBUS_NO)
         }
         else
         {
-            me->Tx_State = Idle;
+            me->TX_State = Idle;
             me->TX_Index = 0;
-            if (me->Txcbfun != nullptr)
+            if (me->TXcbfun != nullptr)
             {
-                me->Txcbfun();
+                me->TXcbfun();
             }
         }
     }
@@ -664,7 +662,7 @@ static const ptr2fun SendBuffer_Handlers[UART_Count + SPI_Count] =
 static inline HSerial_Error_Status_t HSerial_enuSendBufferHelper(HSerial_Internal_t *Ref_strHSerial_Internal, HSerial_Buffer_t *Ref_strHSerialBuffer)
 {
     HSerial_Error_Status_t Loc_enuHSerial_Error_Status = HSerial_OK;
-    if (Ref_strHSerial_Internal->Tx_State == Busy)
+    if (Ref_strHSerial_Internal->TX_State == Busy)
     {
         switch (Ref_strHSerial_Internal->cfg.Bus)
         {
@@ -680,7 +678,7 @@ static inline HSerial_Error_Status_t HSerial_enuSendBufferHelper(HSerial_Interna
     {
         Ref_strHSerial_Internal->TX_Buffer = *Ref_strHSerialBuffer;
         Ref_strHSerial_Internal->TX_Index = 0;
-        Ref_strHSerial_Internal->Tx_State = Busy;
+        Ref_strHSerial_Internal->TX_State = Busy;
         switch (Ref_strHSerial_Internal->cfg.Bus)
         {
         case BUS_UART:
@@ -698,16 +696,199 @@ static inline HSerial_Error_Status_t HSerial_enuSendBufferHelper(HSerial_Interna
         }
         if (Loc_enuHSerial_Error_Status != HSerial_OK)
         {
-            Ref_strHSerial_Internal->Tx_State = Idle;
+            Ref_strHSerial_Internal->TX_State = Idle;
         }
     }
     return Loc_enuHSerial_Error_Status;
 }
 
+static inline HSerial_Error_Status_t HSerial_enuRecvBufferHelper(HSerial_Internal_t *Ref_strHSerial_Internal, HSerial_Buffer_t *Ref_strHSerialBuffer);
+
 static HSerial_Error_Status_t HSerial_enuRecvBuffer(const HSerial_inst_t *Ref_strHSerialInst, HSerial_Buffer_t *Ref_strHSerialBuffer)
 {
     HSerial_Error_Status_t Loc_enuHSerial_Error_Status = HSerial_OK;
-
-
+    if (Ref_strHSerialInst == nullptr || Ref_strHSerialBuffer == nullptr || Ref_strHSerialBuffer->buffer == nullptr || Ref_strHSerialBuffer->size == 0)
+    {
+        Loc_enuHSerial_Error_Status = HSerial_InvalidPtr;
+    }
+    HSerial_Internal_t *Loc_strHSerial_Internal = (HSerial_Internal_t *)Ref_strHSerialInst;
+    if (Loc_enuHSerial_Error_Status == HSerial_OK)
+    {
+        switch (Loc_strHSerial_Internal->cfg.Bus)
+        {
+        case BUS_UART:
+            if (Loc_strHSerial_Internal->cfg.UART_PINs.RX == UART_RX_NotUsed)
+            {
+                Loc_enuHSerial_Error_Status = HSerial_ReceiverNotUsed;
+            }
+            break;
+        default:
+            if (Loc_strHSerial_Internal->cfg.SPI_cfg.MSTR == Master_Mode && Loc_strHSerial_Internal->cfg.SPI_PINs.MISO == SPI_MISO_NotUsed)
+            {
+                Loc_enuHSerial_Error_Status = HSerial_ReceiverNotUsed;
+            }
+            if (Loc_strHSerial_Internal->cfg.SPI_cfg.MSTR == Slave_Mode && Loc_strHSerial_Internal->cfg.SPI_PINs.MOSI == SPI_MOSI_NotUsed)
+            {
+                Loc_enuHSerial_Error_Status = HSerial_ReceiverNotUsed;
+            }
+        }
+    }
+    if (Loc_enuHSerial_Error_Status == HSerial_OK)
+    {
+        Loc_enuHSerial_Error_Status = HSerial_enuRecvBufferHelper(Loc_strHSerial_Internal, Ref_strHSerialBuffer);
+    }
     return Loc_enuHSerial_Error_Status;
+}
+
+static inline void RecvBuffer_Handler(u8 Copy_enuBUS_NO)
+{
+    HSerial_Internal_t *me = &HSerial_Pool[Copy_enuBUS_NO];
+    HSerial_Error_Status_t Loc_enuHSerial_Error_Status = HSerial_OK;
+
+    if (me->RX_State == Busy)
+    {
+        switch (me->cfg.Bus)
+        {
+        case BUS_UART:
+            Loc_enuHSerial_Error_Status = UART_to_HSerial_Error(UART_enuReceiveByte(me->cfg.UART_No, &me->RX_Buffer.buffer[me->RX_Index]));
+            me->RX_Index++;
+            if (Loc_enuHSerial_Error_Status != HSerial_OK || me->RX_Index == me->RX_Buffer.size)
+            {
+                me->RX_State = Idle;
+                me->RX_Index = 0;
+                UART_enuSetcbf(me->cfg.UART_No, nullptr, UART_Rxcbf);
+                if (me->RXcbfun != nullptr)
+                {
+                    me->RXcbfun();
+                }
+            }
+            break;
+        default:
+            me->RX_Index++;
+            if (me->RX_Index == me->RX_Buffer.size)
+            {
+                me->RX_State = Idle;
+                me->RX_Index = 0;
+                SPI_enuSetCbf(me->cfg.SPI_No, nullptr);
+                if (me->RXcbfun != nullptr)
+                {
+                    me->RXcbfun();
+                }
+            }
+            else
+            {
+                Loc_enuHSerial_Error_Status = SPI_to_HSerial_Error(SPI_enuSendRecieve(me->cfg.SPI_No, 0xFF, &me->RX_Buffer.buffer[me->RX_Index]));
+                if (Loc_enuHSerial_Error_Status != HSerial_OK)
+                {
+                    me->RX_State = Idle;
+                    me->RX_Index = 0;
+                    SPI_enuSetCbf(me->cfg.SPI_No, nullptr);
+                    if (me->RXcbfun != nullptr)
+                    {
+                        me->RXcbfun();
+                    }
+                }
+            }
+            break;
+        }
+    }
+}
+
+static void UART1_RecvBuffer_Wrapper(void) { RecvBuffer_Handler(UART1); }
+static void UART2_RecvBuffer_Wrapper(void) { RecvBuffer_Handler(UART2); }
+static void UART6_RecvBuffer_Wrapper(void) { RecvBuffer_Handler(UART6); }
+static void SPI1_RecvBuffer_Wrapper(void) { RecvBuffer_Handler(UART_Count + SPI_1); }
+static void SPI2_RecvBuffer_Wrapper(void) { RecvBuffer_Handler(UART_Count + SPI_2); }
+static void SPI3_RecvBuffer_Wrapper(void) { RecvBuffer_Handler(UART_Count + SPI_3); }
+static void SPI4_RecvBuffer_Wrapper(void) { RecvBuffer_Handler(UART_Count + SPI_4); }
+
+static const ptr2fun RecvBuffer_Handlers[UART_Count + SPI_Count] =
+    {
+        UART1_RecvBuffer_Wrapper,
+        UART2_RecvBuffer_Wrapper,
+        UART6_RecvBuffer_Wrapper,
+        SPI1_RecvBuffer_Wrapper,
+        SPI2_RecvBuffer_Wrapper,
+        SPI3_RecvBuffer_Wrapper,
+        SPI4_RecvBuffer_Wrapper};
+
+static inline HSerial_Error_Status_t HSerial_enuRecvBufferHelper(HSerial_Internal_t *Ref_strHSerial_Internal, HSerial_Buffer_t *Ref_strHSerialBuffer)
+{
+    HSerial_Error_Status_t Loc_enuHSerial_Error_Status = HSerial_OK;
+    if (Ref_strHSerial_Internal->RX_State == Busy)
+    {
+        switch (Ref_strHSerial_Internal->cfg.Bus)
+        {
+        case BUS_UART:
+            Loc_enuHSerial_Error_Status = UART_to_HSerial_Error(UART_Busy);
+            break;
+        default:
+            Loc_enuHSerial_Error_Status = SPI_to_HSerial_Error(SPI_Busy);
+            break;
+        }
+    }
+    if (Loc_enuHSerial_Error_Status == HSerial_OK)
+    {
+        Ref_strHSerial_Internal->RX_Buffer = *Ref_strHSerialBuffer;
+        Ref_strHSerial_Internal->RX_Index = 0;
+        Ref_strHSerial_Internal->RX_State = Busy;
+        switch (Ref_strHSerial_Internal->cfg.Bus)
+        {
+        case BUS_UART:
+            UART_enuSetcbf(Ref_strHSerial_Internal->cfg.UART_No,
+                           RecvBuffer_Handlers[Ref_strHSerial_Internal->cfg.UART_No], UART_Rxcbf);
+            break;
+        default:
+            SPI_enuSetCbf(Ref_strHSerial_Internal->cfg.SPI_No, RecvBuffer_Handlers[UART_Count + Ref_strHSerial_Internal->cfg.SPI_No]);
+            Loc_enuHSerial_Error_Status =
+                SPI_to_HSerial_Error(SPI_enuSendRecieve(Ref_strHSerial_Internal->cfg.SPI_No, 0xFF, &Ref_strHSerial_Internal->RX_Buffer.buffer[Ref_strHSerial_Internal->RX_Index]));
+        }
+        if (Loc_enuHSerial_Error_Status != HSerial_OK)
+        {
+            Ref_strHSerial_Internal->RX_State = Idle;
+        }
+    }
+    return Loc_enuHSerial_Error_Status;
+}
+
+static inline HSerial_Error_Status_t Check_Cbf_Type(HSerial_Cbf_Type Copy_enuCbf_Type)
+{
+    HSerial_Error_Status_t Loc_enuHSerial_Error_Status = HSerial_OK;
+    switch(Copy_enuCbf_Type)
+    {
+        case HSerial_TXCbf ... HSerial_RXCbf:
+        break;
+        default:
+        Loc_enuHSerial_Error_Status = HSerial_InvalidCbf_Type;
+        break;
+    }
+    return Loc_enuHSerial_Error_Status;
+}
+
+static HSerial_Error_Status_t HSerial_enuSetCbf(const HSerial_inst_t *Ref_strHSerialInst, ptr2fun cbf, HSerial_Cbf_Type Copy_enuCbf_Type)
+{
+    HSerial_Error_Status_t Loc_enuHSerial_Error_Status = HSerial_OK;
+    if (Ref_strHSerialInst == nullptr)
+    {
+        Loc_enuHSerial_Error_Status = HSerial_InvalidPtr;
+    }
+    if (Loc_enuHSerial_Error_Status == HSerial_OK)
+    {
+        Loc_enuHSerial_Error_Status = Check_Cbf_Type(Copy_enuCbf_Type);
+    }
+    if (Loc_enuHSerial_Error_Status == HSerial_OK)
+    {
+        HSerial_Internal_t *Loc_strHSerial_Internal = (HSerial_Internal_t *)Ref_strHSerialInst;
+        switch(Copy_enuCbf_Type)
+        {
+            case HSerial_TXCbf:
+            Loc_strHSerial_Internal->TXcbfun = cbf;
+            break;
+            default:
+            Loc_strHSerial_Internal->RXcbfun = cbf;
+            break;
+        }
+    }
+    return Loc_enuHSerial_Error_Status;
+
 }
