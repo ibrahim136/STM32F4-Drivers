@@ -61,20 +61,6 @@ static inline UART_Error_Status_t Check_OverSampling(Over_Sampling_t Copy_enuOve
     return Loc_enuUART_Error_Status;
 }
 
-static inline UART_Error_Status_t Check_Break(Break_t Copy_enuBreak)
-{
-    UART_Error_Status_t Loc_enuUART_Error_Status = UART_OK;
-    switch (Copy_enuBreak)
-    {
-    case Break_Disable ... Break_Enable:
-        break;
-    default:
-        Loc_enuUART_Error_Status = UART_InvalidBreak;
-        break;
-    }
-    return Loc_enuUART_Error_Status;
-}
-
 static inline UART_Error_Status_t Check_Reciever(Reciever_t Copy_enuReciever)
 {
     UART_Error_Status_t Loc_enuUART_Error_Status = UART_OK;
@@ -152,10 +138,6 @@ static inline UART_Error_Status_t Checks(UART_NO_t Copy_enuUART_NO, UART_cfg_t C
     }
     if (Loc_enuUART_Error_Status == UART_OK)
     {
-        Loc_enuUART_Error_Status = Check_Break(Copy_strUART_cfg.Break);
-    }
-    if (Loc_enuUART_Error_Status == UART_OK)
-    {
         Loc_enuUART_Error_Status = Check_Reciever(Copy_strUART_cfg.Reciever);
     }
     if (Loc_enuUART_Error_Status == UART_OK)
@@ -188,108 +170,104 @@ UART_Error_Status_t UART_enuInit(UART_NO_t Copy_enuUART_NO, UART_cfg_t *Copy_str
     {
         Loc_enuUART_Error_Status = Checks(Copy_enuUART_NO, *Copy_strUART_cfg);
     }
+    if (Loc_enuUART_Error_Status == UART_OK && Get_bit(UARTS[Copy_enuUART_NO]->USART_SR,USART_SR_TC) ==0 && Get_bit(UARTS[Copy_enuUART_NO]->USART_CR1,USART_CR1_UE) ==1)
+    {
+        Loc_enuUART_Error_Status = UART_Busy;
+    }
     if (Loc_enuUART_Error_Status == UART_OK)
     {
-        Set_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_UE);
+        Clear_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_UE);
         switch (Copy_strUART_cfg->Data_Size)
         {
-        case UART_8_bit:
+            case UART_8_bit:
             Clear_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_M);
             break;
-        default:
+            default:
             Set_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_M);
             break;
         }
         Clear_Mask(UARTS[Copy_enuUART_NO]->USART_CR2, USART_CR2_STOP_MASK);
         u32 Loc_u32StopMaskToSet = Masking_Value(Copy_strUART_cfg->Stop_bit, USART_CR2_STOP);
         Set_Mask(UARTS[Copy_enuUART_NO]->USART_CR2, Loc_u32StopMaskToSet);
-
+        
         u64 Loc_u64UARTfclk;
         switch (Copy_enuUART_NO)
         {
-        case UART1:
+            case UART1:
             RCC_enuGetPeripheralCLK(Peripheral_USART1, &Loc_u64UARTfclk);
             break;
-        case UART2:
+            case UART2:
             RCC_enuGetPeripheralCLK(Peripheral_USART2, &Loc_u64UARTfclk);
             break;
-        default:
+            default:
             RCC_enuGetPeripheralCLK(Peripheral_USART6, &Loc_u64UARTfclk);
             break;
         }
-
+        
         u32 Loc_BaudDiv1000 = BaudDiv1000(Loc_u64UARTfclk, Copy_strUART_cfg->Over_Sampling, Copy_strUART_cfg->BaudRate);
         u16 Loc_u16DIV_Mantissa = BaudDivMantissa(Loc_BaudDiv1000);
         u8 Loc_u8Fraction = BaudDivFraction(Loc_BaudDiv1000, Copy_strUART_cfg->Over_Sampling);
         Check_Fraction(Loc_u16DIV_Mantissa, Loc_u8Fraction, Copy_strUART_cfg->Over_Sampling);
-
+        
         u16 Loc_16USART_BRR = Masking_Value(Loc_u16DIV_Mantissa, USART_BRR_DIV_Mantissa);
         Set_Mask(Loc_16USART_BRR, Loc_u8Fraction);
         Clear_Mask(UARTS[Copy_enuUART_NO]->USART_BRR, USART_BRR_DIV_Mantissa_MASK);
         Clear_Mask(UARTS[Copy_enuUART_NO]->USART_BRR, USART_BRR_DIV_Fraction_MASK);
         Set_Mask(UARTS[Copy_enuUART_NO]->USART_BRR, Loc_16USART_BRR);
-
+        
         switch (Copy_strUART_cfg->Parity)
         {
-        case No_Parity:
+            case No_Parity:
             Clear_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_PS);
             Clear_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_PCE);
             break;
-        case Odd_Parity:
+            case Odd_Parity:
             Set_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_PS);
             Set_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_PCE);
             break;
-        default:
+            default:
             Clear_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_PS);
             Set_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_PCE);
             break;
         }
-
+        
         switch (Copy_strUART_cfg->Over_Sampling)
         {
-        case Over_16:
+            case Over_16:
             Clear_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_OVER8);
             break;
-        default:
+            default:
             Set_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_OVER8);
             break;
         }
-
+        
         Clear_Mask(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_Interrups);
         Clear_Mask(UARTS[Copy_enuUART_NO]->USART_CR2, Shift_32(USART_CR2_Interrups));
         Clear_Mask(UARTS[Copy_enuUART_NO]->USART_CR3, Shift_32_16(USART_CR3_Interrups));
         Set_Mask(UARTS[Copy_enuUART_NO]->USART_CR1, Get_Mask(Copy_strUART_cfg->Interrupt_Flags, USART_CR1_Interrups));
         Set_Mask(UARTS[Copy_enuUART_NO]->USART_CR2, Shift_32(Get_Mask(Copy_strUART_cfg->Interrupt_Flags, USART_CR2_Interrups)));
         Set_Mask(UARTS[Copy_enuUART_NO]->USART_CR3, Shift_32_16(Get_Mask(Copy_strUART_cfg->Interrupt_Flags, USART_CR3_Interrups)));
-
+        
         switch (Copy_strUART_cfg->Transmitter)
         {
-        case Transmitter_Enable:
+            case Transmitter_Enable:
             Set_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_TE);
             break;
-        default:
+            default:
             Clear_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_TE);
             break;
         }
-
+        
         switch (Copy_strUART_cfg->Reciever)
         {
-        case Reciever_Enable:
+            case Reciever_Enable:
             Set_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_RE);
             break;
-        default:
+            default:
             Clear_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_RE);
             break;
         }
-        switch (Copy_strUART_cfg->Break)
-        {
-        case Break_Enable:
-            Set_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_SBK);
-            break;
-        default:
-            Clear_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_SBK);
-            break;
-        }
+        Set_Bit(UARTS[Copy_enuUART_NO]->USART_CR1, USART_CR1_UE);
     }
     return Loc_enuUART_Error_Status;
 }

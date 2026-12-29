@@ -29,11 +29,16 @@ typedef struct
 static HSerial_Error_Status_t HSerial_enuSendBuffer(const HSerial_inst_t *Ref_strHSerialInst, HSerial_Buffer_t *Ref_strHSerialBuffer);
 static HSerial_Error_Status_t HSerial_enuRecvBuffer(const HSerial_inst_t *Ref_strHSerialInst, HSerial_Buffer_t *Ref_strHSerialBuffer);
 static HSerial_Error_Status_t HSerial_enuSetCbf(const HSerial_inst_t *HSerialInst, ptr2fun cbf, HSerial_Cbf_Type Cbf_Type);
+static HSerial_Error_Status_t SendBufferDMA(const HSerial_inst_t *Ref_strHSerialInst, HSerial_Buffer_t *Ref_strHSerialBuffer);
+static HSerial_Error_Status_t RecvBufferDMA(const HSerial_inst_t *Ref_strHSerialInst, HSerial_Buffer_t *Ref_strHSerialBuffer);
 
 static HSerial_Internal_t HSerial_Pool[UART_Count + SPI_Count] = {
     [0 ...(UART_Count + SPI_Count - 1)] =
-        {
-            .pub = {.SendBuffer = HSerial_enuSendBuffer, .RecvBuffer = HSerial_enuRecvBuffer, .SetCbf = HSerial_enuSetCbf}}};
+        {.pub = {.SendBuffer = HSerial_enuSendBuffer,
+                    .RecvBuffer = HSerial_enuRecvBuffer,
+                    .SetCbf = HSerial_enuSetCbf,
+                    .SendBufferDMA = SendBufferDMA,
+                    .RecvBufferDMA = RecvBufferDMA}}};
 static const Peripheral_t Pheripheral_Busses[UART_Count + SPI_Count] =
     {Peripheral_USART1,
      Peripheral_USART2,
@@ -167,9 +172,6 @@ static inline HSerial_Error_Status_t UART_to_HSerial_Error(UART_Error_Status_t C
         break;
     case UART_InvalidOverSampling:
         Loc_enuHSerial_Error_Status = HSerial_UART_InvalidOverSampling;
-        break;
-    case UART_InvalidBreak:
-        Loc_enuHSerial_Error_Status = HSerial_UART_InvalidBreak;
         break;
     case UART_InvalidReciever:
         Loc_enuHSerial_Error_Status = HSerial_UART_InvalidReciever;
@@ -392,6 +394,7 @@ static inline void HSerial_InitPin(HSerial_cfg_t *Ref_strcfg)
     temp.PIN_Type = Push_Pull;
     temp.PIN_Speed = High_Speed;
     temp.PIN_PUPD = No_pull_up_pull_down;
+    temp.PIN_State = PIN_LOW;
 
     switch (Ref_strcfg->Bus)
     {
@@ -854,11 +857,11 @@ static inline HSerial_Error_Status_t HSerial_enuRecvBufferHelper(HSerial_Interna
 static inline HSerial_Error_Status_t Check_Cbf_Type(HSerial_Cbf_Type Copy_enuCbf_Type)
 {
     HSerial_Error_Status_t Loc_enuHSerial_Error_Status = HSerial_OK;
-    switch(Copy_enuCbf_Type)
+    switch (Copy_enuCbf_Type)
     {
-        case HSerial_TXCbf ... HSerial_RXCbf:
+    case HSerial_TXCbf ... HSerial_RXCbf:
         break;
-        default:
+    default:
         Loc_enuHSerial_Error_Status = HSerial_InvalidCbf_Type;
         break;
     }
@@ -879,16 +882,29 @@ static HSerial_Error_Status_t HSerial_enuSetCbf(const HSerial_inst_t *Ref_strHSe
     if (Loc_enuHSerial_Error_Status == HSerial_OK)
     {
         HSerial_Internal_t *Loc_strHSerial_Internal = (HSerial_Internal_t *)Ref_strHSerialInst;
-        switch(Copy_enuCbf_Type)
+        switch (Copy_enuCbf_Type)
         {
-            case HSerial_TXCbf:
+        case HSerial_TXCbf:
             Loc_strHSerial_Internal->TXcbfun = cbf;
             break;
-            default:
+        default:
             Loc_strHSerial_Internal->RXcbfun = cbf;
             break;
         }
     }
     return Loc_enuHSerial_Error_Status;
+}
 
+static HSerial_Error_Status_t SendBufferDMA(const HSerial_inst_t *Ref_strHSerialInst, HSerial_Buffer_t *Ref_strHSerialBuffer)
+{
+    HSerial_Error_Status_t Loc_enuHSerial_Error_Status = HSerial_OK;
+
+    return Loc_enuHSerial_Error_Status;
+}
+
+static HSerial_Error_Status_t RecvBufferDMA(const HSerial_inst_t *Ref_strHSerialInst, HSerial_Buffer_t *Ref_strHSerialBuffer)
+{
+    HSerial_Error_Status_t Loc_enuHSerial_Error_Status = HSerial_OK;
+
+    return Loc_enuHSerial_Error_Status;
 }

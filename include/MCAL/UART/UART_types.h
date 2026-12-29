@@ -27,7 +27,6 @@ typedef enum
     UART_InvalidParity,
     UART_InvalidDataSize,
     UART_InvalidOverSampling,
-    UART_InvalidBreak,
     UART_InvalidReciever,
     UART_InvalidTransmitter,
     UART_InvalidStopBit,
@@ -77,12 +76,6 @@ typedef enum
 
 typedef enum
 {
-    Break_Disable,
-    Break_Enable
-} Break_t;
-
-typedef enum
-{
     Reciever_Disable,
     Reciever_Enable
 } Reciever_t;
@@ -107,7 +100,6 @@ typedef struct
     Parity_t Parity;
     Data_Size_t Data_Size;
     Over_Sampling_t Over_Sampling;
-    Break_t Break;
     Reciever_t Reciever;
     Transmitter_t Transmitter;
     u64 Interrupt_Flags;

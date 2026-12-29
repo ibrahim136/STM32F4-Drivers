@@ -146,6 +146,7 @@ RCC_Error_Status_t RCC_enuCLKControl(CLK_Type_t Copy_enuCLKType, CLK_Status_t Co
                 break;
             }
             }
+            break;
         default:
             Loc_enuRCC_Error_Status = RCC_InvalidParam;
             break;

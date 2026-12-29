@@ -264,17 +264,14 @@ DMA_Error_Status_t DMA_Enable(DMA_No_t Copy_enuDMA_No, Stream_No_t Copy_enuStrea
     return Loc_enuDMA_Error_Status;
 }
 
-DMA_Error_Status_t DMA_SefCbf(DMA_No_t Copy_enuDMA_No, Stream_No_t Copy_enuStreamNo, ptr2fun Copy_pfCbf)
+DMA_Error_Status_t DMA_SetCbf(DMA_No_t Copy_enuDMA_No, Stream_No_t Copy_enuStreamNo, ptr2fun Copy_pfCbf)
 {
     DMA_Error_Status_t Loc_enuDMA_Error_Status = check_DMA_NO(Copy_enuDMA_No);
     if (Loc_enuDMA_Error_Status == DMA_OK)
     {
         Loc_enuDMA_Error_Status = check_StreamNo(Copy_enuStreamNo);
     }
-    if (Loc_enuDMA_Error_Status == DMA_OK && Copy_pfCbf == nullptr)
-    {
-        Loc_enuDMA_Error_Status = DMA_InvalidPtr;
-    }
+
     if (Loc_enuDMA_Error_Status == DMA_OK)
     {
         DMA_Cbf[Copy_enuDMA_No][Copy_enuStreamNo] = Copy_pfCbf;
