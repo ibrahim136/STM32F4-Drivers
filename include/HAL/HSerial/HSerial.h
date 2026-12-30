@@ -177,10 +177,11 @@ typedef struct{
 }SPI_PIN_Config_t;
 ///////////////////////
 typedef enum{
-    UART1_TX_DMA2_S7_C3,
+    UART1_TX_DMA2_S7_C4,
     UART2_TX_DMA1_S6_C4,
     UART6_TX_DMA2_S6_C5,
-    UART6_TX_DMA2_S7_C5
+    UART6_TX_DMA2_S7_C5,
+    UART_TX_DMA_Count
 }UART_DMA_TX_t;
 
 typedef enum{
@@ -188,7 +189,8 @@ typedef enum{
     UART1_RX_DMA2_S5_C4,
     UART2_RX_DMA1_S5_C4,
     UART6_RX_DMA2_S1_C5,
-    UART6_RX_DMA2_S2_C5
+    UART6_RX_DMA2_S2_C5,
+    UART_RX_DMA_Count
 }UART_DMA_RX_t;
 
 typedef enum{
@@ -198,18 +200,19 @@ typedef enum{
     SPI3_TX_DMA1_S5_C0,
     SPI3_TX_DMA1_S7_C0,
     SPI4_TX_DMA2_S1_C4,
-    SPI4_TX_DMA2_S4_C5
+    SPI4_TX_DMA2_S4_C5,
+    SPI_TX_DMA_Count
 }SPI_DMA_TX_t;
 
 typedef enum{
     SPI1_RX_DMA2_S0_C3,
     SPI1_RX_DMA2_S2_C3,
-    SPI2_TX_DMA1_S3_C0,
-    SPI3_TX_DMA1_S0_C0,
-    SPI3_TX_DMA1_S2_C0,
-    SPI4_TX_DMA2_S0_C4,
-    SPI4_TX_DMA2_S3_C5
-
+    SPI2_RX_DMA1_S3_C0,
+    SPI3_RX_DMA1_S0_C0,
+    SPI3_RX_DMA1_S2_C0,
+    SPI4_RX_DMA2_S0_C4,
+    SPI4_RX_DMA2_S3_C5,
+    SPI_RX_DMA_Count
 }SPI_DMA_RX_t;
 
 typedef struct

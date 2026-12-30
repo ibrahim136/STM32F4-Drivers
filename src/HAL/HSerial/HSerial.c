@@ -55,6 +55,8 @@ typedef struct
     u8 bus_idx;
 } HSerial_PinInfo_t;
 
+
+
 static const Peripheral_t GPIO_RCC_Clocks[GPIO_Count] =
     {
         [GPIO_PORTA] = Peripheral_GPIOA,
@@ -136,6 +138,54 @@ static const NVIC_IRQ_t Peripheral_IRQs[UART_Count + SPI_Count] =
         NVIC_IRQ_SPI2,
         NVIC_IRQ_SPI3,
         NVIC_IRQ_SPI4};
+
+typedef struct{
+    DMA_No_t DMA_No;
+    Stream_No_t Stream_No;
+    DMA_Channel_No_t Channel_No;
+    NVIC_IRQ_t NVIC_IRQ;
+    u8 bus_idx;
+}HSerial_DMA_Conf_t;
+
+static const HSerial_DMA_Conf_t UART_DMA_TX[UART_TX_DMA_Count] =
+{
+    [UART1_TX_DMA2_S7_C4] = {.DMA_No = DMA_2, .Stream_No = Stream_7, .Channel_No = DMA_Channel_4, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream7, .bus_idx = UART1},
+    [UART2_TX_DMA1_S6_C4] = {.DMA_No = DMA_1, .Stream_No = Stream_6, .Channel_No = DMA_Channel_4, .NVIC_IRQ = NVIC_IRQ_DMA1_Stream6, .bus_idx = UART2},
+    [UART6_TX_DMA2_S6_C5] = {.DMA_No = DMA_2, .Stream_No = Stream_6, .Channel_No = DMA_Channel_5, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream6, .bus_idx = UART6},
+    [UART6_TX_DMA2_S7_C5] = {.DMA_No = DMA_2, .Stream_No = Stream_7, .Channel_No = DMA_Channel_5, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream7, .bus_idx = UART6}
+};
+
+static const HSerial_DMA_Conf_t UART_DMA_RX[UART_RX_DMA_Count] =
+{
+    [UART1_RX_DMA2_S2_C4] = {.DMA_No = DMA_2, .Stream_No = Stream_2, .Channel_No = DMA_Channel_4, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream2, .bus_idx = UART1},
+    [UART1_RX_DMA2_S5_C4] = {.DMA_No = DMA_2, .Stream_No = Stream_5, .Channel_No = DMA_Channel_4, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream5, .bus_idx = UART1},
+    [UART2_RX_DMA1_S5_C4] = {.DMA_No = DMA_1, .Stream_No = Stream_5, .Channel_No = DMA_Channel_4, .NVIC_IRQ = NVIC_IRQ_DMA1_Stream5, .bus_idx = UART2},
+    [UART6_RX_DMA2_S1_C5] = {.DMA_No = DMA_2, .Stream_No = Stream_1, .Channel_No = DMA_Channel_5, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream1, .bus_idx = UART6},
+    [UART6_RX_DMA2_S2_C5] = {.DMA_No = DMA_2, .Stream_No = Stream_2, .Channel_No = DMA_Channel_5, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream2, .bus_idx = UART6}
+};
+
+static const HSerial_DMA_Conf_t SPI_DMA_TX[SPI_TX_DMA_Count] =
+{
+    [SPI1_TX_DMA2_S3_C3] = {.DMA_No = DMA_2, .Stream_No = Stream_3, .Channel_No = DMA_Channel_3, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream3, .bus_idx = UART_Count + SPI_1},
+    [SPI1_TX_DMA2_S5_C3] = {.DMA_No = DMA_2, .Stream_No = Stream_5, .Channel_No = DMA_Channel_3, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream5, .bus_idx = UART_Count + SPI_1},
+    [SPI2_TX_DMA1_S4_C0] = {.DMA_No = DMA_1, .Stream_No = Stream_4, .Channel_No = DMA_Channel_0, .NVIC_IRQ = NVIC_IRQ_DMA1_Stream4, .bus_idx = UART_Count + SPI_2},
+    [SPI3_TX_DMA1_S5_C0] = {.DMA_No = DMA_1, .Stream_No = Stream_5, .Channel_No = DMA_Channel_0, .NVIC_IRQ = NVIC_IRQ_DMA1_Stream5, .bus_idx = UART_Count + SPI_3},
+    [SPI3_TX_DMA1_S7_C0] = {.DMA_No = DMA_1, .Stream_No = Stream_7, .Channel_No = DMA_Channel_0, .NVIC_IRQ = NVIC_IRQ_DMA1_Stream7, .bus_idx = UART_Count + SPI_3},
+    [SPI4_TX_DMA2_S1_C4] = {.DMA_No = DMA_2, .Stream_No = Stream_1, .Channel_No = DMA_Channel_4, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream1, .bus_idx = UART_Count + SPI_4},
+    [SPI4_TX_DMA2_S4_C5] = {.DMA_No = DMA_2, .Stream_No = Stream_4, .Channel_No = DMA_Channel_5, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream4, .bus_idx = UART_Count + SPI_4}
+};
+
+static const HSerial_DMA_Conf_t SPI_DMA_RX[SPI_RX_DMA_Count] =
+{
+    [SPI1_RX_DMA2_S0_C3] = {.DMA_No = DMA_2, .Stream_No = Stream_0, .Channel_No = DMA_Channel_3, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream0, .bus_idx = UART_Count + SPI_1},
+    [SPI1_RX_DMA2_S2_C3] = {.DMA_No = DMA_2, .Stream_No = Stream_2, .Channel_No = DMA_Channel_3, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream2, .bus_idx = UART_Count + SPI_1},
+    [SPI2_RX_DMA1_S3_C0] = {.DMA_No = DMA_1, .Stream_No = Stream_3, .Channel_No = DMA_Channel_0, .NVIC_IRQ = NVIC_IRQ_DMA1_Stream3, .bus_idx = UART_Count + SPI_2},
+    [SPI3_RX_DMA1_S0_C0] = {.DMA_No = DMA_1, .Stream_No = Stream_0, .Channel_No = DMA_Channel_0, .NVIC_IRQ = NVIC_IRQ_DMA1_Stream0, .bus_idx = UART_Count + SPI_3},
+    [SPI3_RX_DMA1_S2_C0] = {.DMA_No = DMA_1, .Stream_No = Stream_2, .Channel_No = DMA_Channel_0, .NVIC_IRQ = NVIC_IRQ_DMA1_Stream2, .bus_idx = UART_Count + SPI_3},
+    [SPI4_RX_DMA2_S0_C4] = {.DMA_No = DMA_2, .Stream_No = Stream_0, .Channel_No = DMA_Channel_4, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream0, .bus_idx = UART_Count + SPI_4},
+    [SPI4_RX_DMA2_S3_C5] = {.DMA_No = DMA_2, .Stream_No = Stream_3, .Channel_No = DMA_Channel_5, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream3, .bus_idx = UART_Count + SPI_4}
+};
+
 static inline HSerial_Error_Status_t check_BUS(Bus_t Copy_enuBUS)
 {
     HSerial_Error_Status_t Loc_enuHSerial_Error_Status = HSerial_OK;
