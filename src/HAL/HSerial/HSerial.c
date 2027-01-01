@@ -35,10 +35,10 @@ static HSerial_Error_Status_t RecvBufferDMA(const HSerial_inst_t *Ref_strHSerial
 static HSerial_Internal_t HSerial_Pool[UART_Count + SPI_Count] = {
     [0 ...(UART_Count + SPI_Count - 1)] =
         {.pub = {.SendBuffer = HSerial_enuSendBuffer,
-                    .RecvBuffer = HSerial_enuRecvBuffer,
-                    .SetCbf = HSerial_enuSetCbf,
-                    .SendBufferDMA = SendBufferDMA,
-                    .RecvBufferDMA = RecvBufferDMA}}};
+                 .RecvBuffer = HSerial_enuRecvBuffer,
+                 .SetCbf = HSerial_enuSetCbf,
+                 .SendBufferDMA = SendBufferDMA,
+                 .RecvBufferDMA = RecvBufferDMA}}};
 static const Peripheral_t Pheripheral_Busses[UART_Count + SPI_Count] =
     {Peripheral_USART1,
      Peripheral_USART2,
@@ -54,8 +54,6 @@ typedef struct
     GPIO_PIN_Alernative_Func_t af;
     u8 bus_idx;
 } HSerial_PinInfo_t;
-
-
 
 static const Peripheral_t GPIO_RCC_Clocks[GPIO_Count] =
     {
@@ -139,52 +137,49 @@ static const NVIC_IRQ_t Peripheral_IRQs[UART_Count + SPI_Count] =
         NVIC_IRQ_SPI3,
         NVIC_IRQ_SPI4};
 
-typedef struct{
+typedef struct
+{
     DMA_No_t DMA_No;
     Stream_No_t Stream_No;
     DMA_Channel_No_t Channel_No;
     NVIC_IRQ_t NVIC_IRQ;
     u8 bus_idx;
-}HSerial_DMA_Conf_t;
+} HSerial_DMA_Conf_t;
 
 static const HSerial_DMA_Conf_t UART_DMA_TX[UART_TX_DMA_Count] =
-{
-    [UART1_TX_DMA2_S7_C4] = {.DMA_No = DMA_2, .Stream_No = Stream_7, .Channel_No = DMA_Channel_4, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream7, .bus_idx = UART1},
-    [UART2_TX_DMA1_S6_C4] = {.DMA_No = DMA_1, .Stream_No = Stream_6, .Channel_No = DMA_Channel_4, .NVIC_IRQ = NVIC_IRQ_DMA1_Stream6, .bus_idx = UART2},
-    [UART6_TX_DMA2_S6_C5] = {.DMA_No = DMA_2, .Stream_No = Stream_6, .Channel_No = DMA_Channel_5, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream6, .bus_idx = UART6},
-    [UART6_TX_DMA2_S7_C5] = {.DMA_No = DMA_2, .Stream_No = Stream_7, .Channel_No = DMA_Channel_5, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream7, .bus_idx = UART6}
-};
+    {
+        [UART1_TX_DMA2_S7_C4] = {.DMA_No = DMA_2, .Stream_No = Stream_7, .Channel_No = DMA_Channel_4, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream7, .bus_idx = UART1},
+        [UART2_TX_DMA1_S6_C4] = {.DMA_No = DMA_1, .Stream_No = Stream_6, .Channel_No = DMA_Channel_4, .NVIC_IRQ = NVIC_IRQ_DMA1_Stream6, .bus_idx = UART2},
+        [UART6_TX_DMA2_S6_C5] = {.DMA_No = DMA_2, .Stream_No = Stream_6, .Channel_No = DMA_Channel_5, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream6, .bus_idx = UART6},
+        [UART6_TX_DMA2_S7_C5] = {.DMA_No = DMA_2, .Stream_No = Stream_7, .Channel_No = DMA_Channel_5, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream7, .bus_idx = UART6}};
 
 static const HSerial_DMA_Conf_t UART_DMA_RX[UART_RX_DMA_Count] =
-{
-    [UART1_RX_DMA2_S2_C4] = {.DMA_No = DMA_2, .Stream_No = Stream_2, .Channel_No = DMA_Channel_4, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream2, .bus_idx = UART1},
-    [UART1_RX_DMA2_S5_C4] = {.DMA_No = DMA_2, .Stream_No = Stream_5, .Channel_No = DMA_Channel_4, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream5, .bus_idx = UART1},
-    [UART2_RX_DMA1_S5_C4] = {.DMA_No = DMA_1, .Stream_No = Stream_5, .Channel_No = DMA_Channel_4, .NVIC_IRQ = NVIC_IRQ_DMA1_Stream5, .bus_idx = UART2},
-    [UART6_RX_DMA2_S1_C5] = {.DMA_No = DMA_2, .Stream_No = Stream_1, .Channel_No = DMA_Channel_5, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream1, .bus_idx = UART6},
-    [UART6_RX_DMA2_S2_C5] = {.DMA_No = DMA_2, .Stream_No = Stream_2, .Channel_No = DMA_Channel_5, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream2, .bus_idx = UART6}
-};
+    {
+        [UART1_RX_DMA2_S2_C4] = {.DMA_No = DMA_2, .Stream_No = Stream_2, .Channel_No = DMA_Channel_4, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream2, .bus_idx = UART1},
+        [UART1_RX_DMA2_S5_C4] = {.DMA_No = DMA_2, .Stream_No = Stream_5, .Channel_No = DMA_Channel_4, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream5, .bus_idx = UART1},
+        [UART2_RX_DMA1_S5_C4] = {.DMA_No = DMA_1, .Stream_No = Stream_5, .Channel_No = DMA_Channel_4, .NVIC_IRQ = NVIC_IRQ_DMA1_Stream5, .bus_idx = UART2},
+        [UART6_RX_DMA2_S1_C5] = {.DMA_No = DMA_2, .Stream_No = Stream_1, .Channel_No = DMA_Channel_5, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream1, .bus_idx = UART6},
+        [UART6_RX_DMA2_S2_C5] = {.DMA_No = DMA_2, .Stream_No = Stream_2, .Channel_No = DMA_Channel_5, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream2, .bus_idx = UART6}};
 
 static const HSerial_DMA_Conf_t SPI_DMA_TX[SPI_TX_DMA_Count] =
-{
-    [SPI1_TX_DMA2_S3_C3] = {.DMA_No = DMA_2, .Stream_No = Stream_3, .Channel_No = DMA_Channel_3, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream3, .bus_idx = UART_Count + SPI_1},
-    [SPI1_TX_DMA2_S5_C3] = {.DMA_No = DMA_2, .Stream_No = Stream_5, .Channel_No = DMA_Channel_3, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream5, .bus_idx = UART_Count + SPI_1},
-    [SPI2_TX_DMA1_S4_C0] = {.DMA_No = DMA_1, .Stream_No = Stream_4, .Channel_No = DMA_Channel_0, .NVIC_IRQ = NVIC_IRQ_DMA1_Stream4, .bus_idx = UART_Count + SPI_2},
-    [SPI3_TX_DMA1_S5_C0] = {.DMA_No = DMA_1, .Stream_No = Stream_5, .Channel_No = DMA_Channel_0, .NVIC_IRQ = NVIC_IRQ_DMA1_Stream5, .bus_idx = UART_Count + SPI_3},
-    [SPI3_TX_DMA1_S7_C0] = {.DMA_No = DMA_1, .Stream_No = Stream_7, .Channel_No = DMA_Channel_0, .NVIC_IRQ = NVIC_IRQ_DMA1_Stream7, .bus_idx = UART_Count + SPI_3},
-    [SPI4_TX_DMA2_S1_C4] = {.DMA_No = DMA_2, .Stream_No = Stream_1, .Channel_No = DMA_Channel_4, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream1, .bus_idx = UART_Count + SPI_4},
-    [SPI4_TX_DMA2_S4_C5] = {.DMA_No = DMA_2, .Stream_No = Stream_4, .Channel_No = DMA_Channel_5, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream4, .bus_idx = UART_Count + SPI_4}
-};
+    {
+        [SPI1_TX_DMA2_S3_C3] = {.DMA_No = DMA_2, .Stream_No = Stream_3, .Channel_No = DMA_Channel_3, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream3, .bus_idx = UART_Count + SPI_1},
+        [SPI1_TX_DMA2_S5_C3] = {.DMA_No = DMA_2, .Stream_No = Stream_5, .Channel_No = DMA_Channel_3, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream5, .bus_idx = UART_Count + SPI_1},
+        [SPI2_TX_DMA1_S4_C0] = {.DMA_No = DMA_1, .Stream_No = Stream_4, .Channel_No = DMA_Channel_0, .NVIC_IRQ = NVIC_IRQ_DMA1_Stream4, .bus_idx = UART_Count + SPI_2},
+        [SPI3_TX_DMA1_S5_C0] = {.DMA_No = DMA_1, .Stream_No = Stream_5, .Channel_No = DMA_Channel_0, .NVIC_IRQ = NVIC_IRQ_DMA1_Stream5, .bus_idx = UART_Count + SPI_3},
+        [SPI3_TX_DMA1_S7_C0] = {.DMA_No = DMA_1, .Stream_No = Stream_7, .Channel_No = DMA_Channel_0, .NVIC_IRQ = NVIC_IRQ_DMA1_Stream7, .bus_idx = UART_Count + SPI_3},
+        [SPI4_TX_DMA2_S1_C4] = {.DMA_No = DMA_2, .Stream_No = Stream_1, .Channel_No = DMA_Channel_4, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream1, .bus_idx = UART_Count + SPI_4},
+        [SPI4_TX_DMA2_S4_C5] = {.DMA_No = DMA_2, .Stream_No = Stream_4, .Channel_No = DMA_Channel_5, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream4, .bus_idx = UART_Count + SPI_4}};
 
 static const HSerial_DMA_Conf_t SPI_DMA_RX[SPI_RX_DMA_Count] =
-{
-    [SPI1_RX_DMA2_S0_C3] = {.DMA_No = DMA_2, .Stream_No = Stream_0, .Channel_No = DMA_Channel_3, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream0, .bus_idx = UART_Count + SPI_1},
-    [SPI1_RX_DMA2_S2_C3] = {.DMA_No = DMA_2, .Stream_No = Stream_2, .Channel_No = DMA_Channel_3, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream2, .bus_idx = UART_Count + SPI_1},
-    [SPI2_RX_DMA1_S3_C0] = {.DMA_No = DMA_1, .Stream_No = Stream_3, .Channel_No = DMA_Channel_0, .NVIC_IRQ = NVIC_IRQ_DMA1_Stream3, .bus_idx = UART_Count + SPI_2},
-    [SPI3_RX_DMA1_S0_C0] = {.DMA_No = DMA_1, .Stream_No = Stream_0, .Channel_No = DMA_Channel_0, .NVIC_IRQ = NVIC_IRQ_DMA1_Stream0, .bus_idx = UART_Count + SPI_3},
-    [SPI3_RX_DMA1_S2_C0] = {.DMA_No = DMA_1, .Stream_No = Stream_2, .Channel_No = DMA_Channel_0, .NVIC_IRQ = NVIC_IRQ_DMA1_Stream2, .bus_idx = UART_Count + SPI_3},
-    [SPI4_RX_DMA2_S0_C4] = {.DMA_No = DMA_2, .Stream_No = Stream_0, .Channel_No = DMA_Channel_4, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream0, .bus_idx = UART_Count + SPI_4},
-    [SPI4_RX_DMA2_S3_C5] = {.DMA_No = DMA_2, .Stream_No = Stream_3, .Channel_No = DMA_Channel_5, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream3, .bus_idx = UART_Count + SPI_4}
-};
+    {
+        [SPI1_RX_DMA2_S0_C3] = {.DMA_No = DMA_2, .Stream_No = Stream_0, .Channel_No = DMA_Channel_3, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream0, .bus_idx = UART_Count + SPI_1},
+        [SPI1_RX_DMA2_S2_C3] = {.DMA_No = DMA_2, .Stream_No = Stream_2, .Channel_No = DMA_Channel_3, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream2, .bus_idx = UART_Count + SPI_1},
+        [SPI2_RX_DMA1_S3_C0] = {.DMA_No = DMA_1, .Stream_No = Stream_3, .Channel_No = DMA_Channel_0, .NVIC_IRQ = NVIC_IRQ_DMA1_Stream3, .bus_idx = UART_Count + SPI_2},
+        [SPI3_RX_DMA1_S0_C0] = {.DMA_No = DMA_1, .Stream_No = Stream_0, .Channel_No = DMA_Channel_0, .NVIC_IRQ = NVIC_IRQ_DMA1_Stream0, .bus_idx = UART_Count + SPI_3},
+        [SPI3_RX_DMA1_S2_C0] = {.DMA_No = DMA_1, .Stream_No = Stream_2, .Channel_No = DMA_Channel_0, .NVIC_IRQ = NVIC_IRQ_DMA1_Stream2, .bus_idx = UART_Count + SPI_3},
+        [SPI4_RX_DMA2_S0_C4] = {.DMA_No = DMA_2, .Stream_No = Stream_0, .Channel_No = DMA_Channel_4, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream0, .bus_idx = UART_Count + SPI_4},
+        [SPI4_RX_DMA2_S3_C5] = {.DMA_No = DMA_2, .Stream_No = Stream_3, .Channel_No = DMA_Channel_5, .NVIC_IRQ = NVIC_IRQ_DMA2_Stream3, .bus_idx = UART_Count + SPI_4}};
 
 static inline HSerial_Error_Status_t check_BUS(Bus_t Copy_enuBUS)
 {
@@ -437,6 +432,47 @@ static inline HSerial_Error_Status_t HSerial_Check_PIN_Conf(HSerial_cfg_t *Ref_s
     return Loc_enuHSerial_Error_Status;
 }
 
+static inline HSerial_Error_Status_t HSerial_Check_DMA_Conf(HSerial_cfg_t *Ref_strcfg)
+{
+    HSerial_Error_Status_t Loc_enuHSerial_Error_Status = HSerial_OK;
+    switch (Ref_strcfg->Bus)
+    {
+    case BUS_UART:
+        if (Ref_strcfg->UART_DMA.TX > UART_TX_DMA_NotUsed || Ref_strcfg->UART_DMA.TX == UART_TX_DMA_Count)
+        {
+            Loc_enuHSerial_Error_Status = HSerial_InvalidDMAConf;
+            break;
+        }
+        if (Ref_strcfg->UART_DMA.TX != UART_TX_DMA_NotUsed && UART_DMA_TX[Ref_strcfg->UART_DMA.TX].bus_idx != Ref_strcfg->UART_No)
+            Loc_enuHSerial_Error_Status = HSerial_InvalidDMAConf;
+        if (Ref_strcfg->UART_DMA.RX > UART_RX_DMA_NotUsed || Ref_strcfg->UART_DMA.RX == UART_RX_DMA_Count)
+        {
+            Loc_enuHSerial_Error_Status = HSerial_InvalidDMAConf;
+            break;
+        }
+        if (Ref_strcfg->UART_DMA.RX != UART_RX_DMA_NotUsed && UART_DMA_RX[Ref_strcfg->UART_DMA.RX].bus_idx != Ref_strcfg->UART_No)
+            Loc_enuHSerial_Error_Status = HSerial_InvalidDMAConf;
+        break;
+    default:
+        if (Ref_strcfg->SPI_DMA.TX > SPI_TX_DMA_NotUsed || Ref_strcfg->SPI_DMA.TX == SPI_TX_DMA_Count)
+        {
+            Loc_enuHSerial_Error_Status = HSerial_InvalidDMAConf;
+            break;
+        }
+        if (Ref_strcfg->SPI_DMA.TX != SPI_TX_DMA_NotUsed && SPI_DMA_TX[Ref_strcfg->SPI_DMA.TX].bus_idx != UART_Count + Ref_strcfg->SPI_No)
+            Loc_enuHSerial_Error_Status = HSerial_InvalidDMAConf;
+        if (Ref_strcfg->SPI_DMA.RX > SPI_RX_DMA_NotUsed || Ref_strcfg->SPI_DMA.RX == SPI_RX_DMA_Count)
+        {
+            Loc_enuHSerial_Error_Status = HSerial_InvalidDMAConf;
+            break;
+        }
+        if (Ref_strcfg->SPI_DMA.RX != SPI_RX_DMA_NotUsed && SPI_DMA_RX[Ref_strcfg->SPI_DMA.RX].bus_idx != UART_Count + Ref_strcfg->SPI_No)
+            Loc_enuHSerial_Error_Status = HSerial_InvalidDMAConf;
+        break;
+    }
+    return Loc_enuHSerial_Error_Status;
+}
+
 static inline void HSerial_InitPin(HSerial_cfg_t *Ref_strcfg)
 {
     PIN_PORT_Conf_t temp;
@@ -501,6 +537,35 @@ static inline void HSerial_InitPin(HSerial_cfg_t *Ref_strcfg)
     }
 }
 
+static inline void HSerial_InitDMA(const HSerial_DMA_Conf_t *Ref_strcfg, DIR_t Copy_enuDIR)
+{
+    switch (Ref_strcfg->DMA_No)
+    {
+    case DMA_1:
+        RCC_enuCTRLPeripheral(Peripheral_DMA1, Peripheral_Enable);
+        break;
+    default:
+        RCC_enuCTRLPeripheral(Peripheral_DMA2, Peripheral_Enable);
+        break;
+    }
+    Stream_cfg_t Loc_Stream_cfg = {
+        .Stream_No = Ref_strcfg->Stream_No,
+        .Channel_No = Ref_strcfg->Channel_No,
+        .TCIE = Transfer_complete_interrupt_enable,
+        .DIR = Copy_enuDIR,
+        .PFCTRL = DMA,
+        .PINC = Prepheral_fixed,
+        .MINC = Memory_incremental,
+        .PSIZE = P_Half_word,
+        .MSIZE = M_Half_word,
+        .PL = Medium,
+        .CIRC = CIRC_Disable};
+    DMA_cfg_t Loc_DMA_cfg = {0};
+    Loc_DMA_cfg.Streams_cfg[0] = &Loc_Stream_cfg;
+    DMA_Configure(Ref_strcfg->DMA_No, &Loc_DMA_cfg);
+    NVIC_enuEnableIRQ(Ref_strcfg->NVIC_IRQ);
+}
+
 HSerial_Error_Status_t HSerial_Init_CreateInstance(HSerial_cfg_t *Ref_strcfg, const HSerial_inst_t **Ref_strinst)
 {
     HSerial_Error_Status_t Loc_enuHSerial_Error_Status = HSerial_OK;
@@ -524,6 +589,10 @@ HSerial_Error_Status_t HSerial_Init_CreateInstance(HSerial_cfg_t *Ref_strcfg, co
     if (Loc_enuHSerial_Error_Status == HSerial_OK)
     {
         Loc_enuHSerial_Error_Status = HSerial_Check_PIN_Conf(Ref_strcfg);
+    }
+    if (Loc_enuHSerial_Error_Status == HSerial_OK)
+    {
+        Loc_enuHSerial_Error_Status = HSerial_Check_DMA_Conf(Ref_strcfg);
     }
     if (Loc_enuHSerial_Error_Status == HSerial_OK)
     {
@@ -945,16 +1014,236 @@ static HSerial_Error_Status_t HSerial_enuSetCbf(const HSerial_inst_t *Ref_strHSe
     return Loc_enuHSerial_Error_Status;
 }
 
+static inline void DMA_TX_Handler(u8 bus_idx)
+{
+    HSerial_Internal_t *Loc_Inst = &HSerial_Pool[bus_idx];
+    switch (Loc_Inst->cfg.Bus)
+    {
+    case BUS_UART:
+        UART_enuDMACtrl(Loc_Inst->cfg.UART_No, UART_DMAT_Disable);
+        break;
+    default:
+        SPI_enuDMACtrl(Loc_Inst->cfg.SPI_No, SPI_DMAT_Disable);
+        break;
+    }
+    Loc_Inst->TX_State = Idle;
+    if (Loc_Inst->TXcbfun != nullptr)
+    {
+        Loc_Inst->TXcbfun();
+    }
+}
+
+static void UART1_DMA_TX_Wrapper(void) { DMA_TX_Handler(UART1); }
+static void UART2_DMA_TX_Wrapper(void) { DMA_TX_Handler(UART2); }
+static void UART6_DMA_TX_Wrapper(void) { DMA_TX_Handler(UART6); }
+static void SPI1_DMA_TX_Wrapper(void) { DMA_TX_Handler(UART_Count + SPI_1); }
+static void SPI2_DMA_TX_Wrapper(void) { DMA_TX_Handler(UART_Count + SPI_2); }
+static void SPI3_DMA_TX_Wrapper(void) { DMA_TX_Handler(UART_Count + SPI_3); }
+static void SPI4_DMA_TX_Wrapper(void) { DMA_TX_Handler(UART_Count + SPI_4); }
+
+static const ptr2fun DMA_TX_Handlers[UART_Count + SPI_Count] = {
+    UART1_DMA_TX_Wrapper,
+    UART2_DMA_TX_Wrapper,
+    UART6_DMA_TX_Wrapper,
+    SPI1_DMA_TX_Wrapper,
+    SPI2_DMA_TX_Wrapper,
+    SPI3_DMA_TX_Wrapper,
+    SPI4_DMA_TX_Wrapper};
+
 static HSerial_Error_Status_t SendBufferDMA(const HSerial_inst_t *Ref_strHSerialInst, HSerial_Buffer_t *Ref_strHSerialBuffer)
 {
     HSerial_Error_Status_t Loc_enuHSerial_Error_Status = HSerial_OK;
+    if (Ref_strHSerialInst == nullptr || Ref_strHSerialBuffer == nullptr ||
+        Ref_strHSerialBuffer->buffer == nullptr || Ref_strHSerialBuffer->size == 0)
+    {
+        return HSerial_InvalidPtr;
+    }
 
+    HSerial_Internal_t *Loc_Inst = (HSerial_Internal_t *)Ref_strHSerialInst;
+    const HSerial_DMA_Conf_t *Loc_DMAConf = nullptr;
+    u32 *Loc_u32DR = nullptr;
+
+    switch (Loc_Inst->cfg.Bus)
+    {
+    case BUS_UART:
+        if (Loc_Inst->cfg.UART_PINs.TX == UART_TX_NotUsed)
+            Loc_enuHSerial_Error_Status = HSerial_TransmitterNotUsed;
+        else if (Loc_Inst->cfg.UART_DMA.TX == UART_TX_DMA_NotUsed)
+            Loc_enuHSerial_Error_Status = HSerial_DMA_TransmitterNotUsed;
+        else if (Loc_Inst->TX_State == Busy)
+            Loc_enuHSerial_Error_Status = UART_to_HSerial_Error(UART_Busy);
+        else
+        {
+            Loc_DMAConf = &UART_DMA_TX[Loc_Inst->cfg.UART_DMA.TX];
+            Loc_enuHSerial_Error_Status = UART_to_HSerial_Error(UART_enuDRAddress(Loc_Inst->cfg.UART_No, &Loc_u32DR));
+        }
+        break;
+    default:
+        if ((Loc_Inst->cfg.SPI_cfg.MSTR == Master_Mode && Loc_Inst->cfg.SPI_PINs.MOSI == SPI_MOSI_NotUsed) ||
+            (Loc_Inst->cfg.SPI_cfg.MSTR == Slave_Mode && Loc_Inst->cfg.SPI_PINs.MISO == SPI_MISO_NotUsed))
+            Loc_enuHSerial_Error_Status = HSerial_TransmitterNotUsed;
+        else if (Loc_Inst->cfg.SPI_DMA.TX == SPI_TX_DMA_NotUsed)
+            Loc_enuHSerial_Error_Status = HSerial_DMA_TransmitterNotUsed;
+        else if (Loc_Inst->TX_State == Busy)
+            Loc_enuHSerial_Error_Status = SPI_to_HSerial_Error(SPI_Busy);
+        else
+        {
+            Loc_DMAConf = &SPI_DMA_TX[Loc_Inst->cfg.SPI_DMA.TX];
+            Loc_enuHSerial_Error_Status = SPI_to_HSerial_Error(SPI_enuDRAddress(Loc_Inst->cfg.SPI_No, &Loc_u32DR));
+        }
+        break;
+    }
+
+    if (Loc_enuHSerial_Error_Status == HSerial_OK)
+    {
+        Loc_Inst->TX_Buffer = *Ref_strHSerialBuffer;
+        Loc_Inst->TX_State = Busy;
+
+        HSerial_InitDMA(Loc_DMAConf, Memory_to_peripheral);
+        DMA_SetCbf(Loc_DMAConf->DMA_No, Loc_DMAConf->Stream_No, DMA_TX_Handlers[Loc_DMAConf->bus_idx]);
+        DMA_MemCpy(Loc_DMAConf->DMA_No, Loc_DMAConf->Stream_No,
+                   Loc_u32DR, (u32 *)Ref_strHSerialBuffer->buffer, (u16)Ref_strHSerialBuffer->size);
+
+        switch (Loc_Inst->cfg.Bus)
+        {
+        case BUS_UART:
+            UART_enuDMACtrl(Loc_Inst->cfg.UART_No, UART_DMAT_Enable);
+            break;
+        default:
+            SPI_enuDMACtrl(Loc_Inst->cfg.SPI_No, SPI_DMAT_Enable);
+            break;
+        }
+
+        if (DMA_Enable(Loc_DMAConf->DMA_No, Loc_DMAConf->Stream_No) != DMA_OK)
+        {
+            switch (Loc_Inst->cfg.Bus)
+            {
+            case BUS_UART:
+                UART_enuDMACtrl(Loc_Inst->cfg.UART_No, UART_DMAT_Disable);
+                break;
+            default:
+                SPI_enuDMACtrl(Loc_Inst->cfg.SPI_No, SPI_DMAT_Disable);
+                break;
+            }
+            Loc_Inst->TX_State = Idle;
+        }
+    }
     return Loc_enuHSerial_Error_Status;
 }
+
+static inline void DMA_RX_Handler(u8 bus_idx)
+{
+    HSerial_Internal_t *Loc_Inst = &HSerial_Pool[bus_idx];
+    switch (Loc_Inst->cfg.Bus)
+    {
+    case BUS_UART:
+        UART_enuDMACtrl(Loc_Inst->cfg.UART_No, UART_DMAR_Disable);
+        break;
+    default:
+        SPI_enuDMACtrl(Loc_Inst->cfg.SPI_No, SPI_DMAR_Disable);
+        break;
+    }
+    Loc_Inst->RX_State = Idle;
+    if (Loc_Inst->RXcbfun != nullptr)
+    {
+        Loc_Inst->RXcbfun();
+    }
+}
+
+static void UART1_DMA_RX_Wrapper(void) { DMA_RX_Handler(UART1); }
+static void UART2_DMA_RX_Wrapper(void) { DMA_RX_Handler(UART2); }
+static void UART6_DMA_RX_Wrapper(void) { DMA_RX_Handler(UART6); }
+static void SPI1_DMA_RX_Wrapper(void) { DMA_RX_Handler(UART_Count + SPI_1); }
+static void SPI2_DMA_RX_Wrapper(void) { DMA_RX_Handler(UART_Count + SPI_2); }
+static void SPI3_DMA_RX_Wrapper(void) { DMA_RX_Handler(UART_Count + SPI_3); }
+static void SPI4_DMA_RX_Wrapper(void) { DMA_RX_Handler(UART_Count + SPI_4); }
+
+static const ptr2fun DMA_RX_Handlers[UART_Count + SPI_Count] = {
+    UART1_DMA_RX_Wrapper,
+    UART2_DMA_RX_Wrapper,
+    UART6_DMA_RX_Wrapper,
+    SPI1_DMA_RX_Wrapper,
+    SPI2_DMA_RX_Wrapper,
+    SPI3_DMA_RX_Wrapper,
+    SPI4_DMA_RX_Wrapper};
 
 static HSerial_Error_Status_t RecvBufferDMA(const HSerial_inst_t *Ref_strHSerialInst, HSerial_Buffer_t *Ref_strHSerialBuffer)
 {
     HSerial_Error_Status_t Loc_enuHSerial_Error_Status = HSerial_OK;
+    if (Ref_strHSerialInst == nullptr || Ref_strHSerialBuffer == nullptr ||
+        Ref_strHSerialBuffer->buffer == nullptr || Ref_strHSerialBuffer->size == 0)
+    {
+        return HSerial_InvalidPtr;
+    }
 
+    HSerial_Internal_t *Loc_Inst = (HSerial_Internal_t *)Ref_strHSerialInst;
+    const HSerial_DMA_Conf_t *Loc_DMAConf = nullptr;
+    u32 *Loc_u32DR = nullptr;
+
+    switch (Loc_Inst->cfg.Bus)
+    {
+    case BUS_UART:
+        if (Loc_Inst->cfg.UART_PINs.RX == UART_RX_NotUsed)
+            Loc_enuHSerial_Error_Status = HSerial_ReceiverNotUsed;
+        else if (Loc_Inst->cfg.UART_DMA.RX == UART_RX_DMA_NotUsed)
+            Loc_enuHSerial_Error_Status = HSerial_DMA_ReceiverNotUsed;
+        else if (Loc_Inst->RX_State == Busy)
+            Loc_enuHSerial_Error_Status = UART_to_HSerial_Error(UART_Busy);
+        else
+        {
+            Loc_DMAConf = &UART_DMA_RX[Loc_Inst->cfg.UART_DMA.RX];
+            Loc_enuHSerial_Error_Status = UART_to_HSerial_Error(UART_enuDRAddress(Loc_Inst->cfg.UART_No, &Loc_u32DR));
+        }
+        break;
+    default:
+        if ((Loc_Inst->cfg.SPI_cfg.MSTR == Master_Mode && Loc_Inst->cfg.SPI_PINs.MISO == SPI_MISO_NotUsed) ||
+            (Loc_Inst->cfg.SPI_cfg.MSTR == Slave_Mode && Loc_Inst->cfg.SPI_PINs.MOSI == SPI_MOSI_NotUsed))
+            Loc_enuHSerial_Error_Status = HSerial_ReceiverNotUsed;
+        else if (Loc_Inst->cfg.SPI_DMA.RX == SPI_RX_DMA_NotUsed)
+            Loc_enuHSerial_Error_Status = HSerial_DMA_ReceiverNotUsed;
+        else if (Loc_Inst->RX_State == Busy)
+            Loc_enuHSerial_Error_Status = SPI_to_HSerial_Error(SPI_Busy);
+        else
+        {
+            Loc_DMAConf = &SPI_DMA_RX[Loc_Inst->cfg.SPI_DMA.RX];
+            Loc_enuHSerial_Error_Status = SPI_to_HSerial_Error(SPI_enuDRAddress(Loc_Inst->cfg.SPI_No, &Loc_u32DR));
+        }
+        break;
+    }
+
+    if (Loc_enuHSerial_Error_Status == HSerial_OK)
+    {
+        Loc_Inst->RX_Buffer = *Ref_strHSerialBuffer;
+        Loc_Inst->RX_State = Busy;
+
+        HSerial_InitDMA(Loc_DMAConf, Peripheral_to_memory);
+        DMA_SetCbf(Loc_DMAConf->DMA_No, Loc_DMAConf->Stream_No, DMA_RX_Handlers[Loc_DMAConf->bus_idx]);
+        DMA_MemCpy(Loc_DMAConf->DMA_No, Loc_DMAConf->Stream_No,
+                   (u32 *)Ref_strHSerialBuffer->buffer, Loc_u32DR, (u16)Ref_strHSerialBuffer->size);
+
+        switch (Loc_Inst->cfg.Bus)
+        {
+        case BUS_UART:
+            UART_enuDMACtrl(Loc_Inst->cfg.UART_No, UART_DMAR_Enable);
+            break;
+        default:
+            SPI_enuDMACtrl(Loc_Inst->cfg.SPI_No, SPI_DMAR_Enable);
+            break;
+        }
+
+        if (DMA_Enable(Loc_DMAConf->DMA_No, Loc_DMAConf->Stream_No) != DMA_OK)
+        {
+            switch (Loc_Inst->cfg.Bus)
+            {
+            case BUS_UART:
+                UART_enuDMACtrl(Loc_Inst->cfg.UART_No, UART_DMAR_Disable);
+                break;
+            default:
+                SPI_enuDMACtrl(Loc_Inst->cfg.SPI_No, SPI_DMAR_Disable);
+                break;
+            }
+            Loc_Inst->RX_State = Idle;
+        }
+    }
     return Loc_enuHSerial_Error_Status;
 }

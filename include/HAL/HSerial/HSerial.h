@@ -19,10 +19,14 @@ typedef enum
     HSerial_InvalidBus,
     HSerial_InvalidPtr,
     HSerial_InvalidPINConf,
+    HSerial_InvalidDMAConf,
     
 
     HSerial_TransmitterNotUsed,
     HSerial_ReceiverNotUsed,
+
+    HSerial_DMA_TransmitterNotUsed,
+    HSerial_DMA_ReceiverNotUsed,
 
     HSerial_InvalidCbf_Type,
 
@@ -181,7 +185,9 @@ typedef enum{
     UART2_TX_DMA1_S6_C4,
     UART6_TX_DMA2_S6_C5,
     UART6_TX_DMA2_S7_C5,
-    UART_TX_DMA_Count
+    UART_TX_DMA_Count,
+    UART_TX_DMA_NotUsed
+
 }UART_DMA_TX_t;
 
 typedef enum{
@@ -190,7 +196,8 @@ typedef enum{
     UART2_RX_DMA1_S5_C4,
     UART6_RX_DMA2_S1_C5,
     UART6_RX_DMA2_S2_C5,
-    UART_RX_DMA_Count
+    UART_RX_DMA_Count,
+    UART_RX_DMA_NotUsed
 }UART_DMA_RX_t;
 
 typedef enum{
@@ -201,7 +208,8 @@ typedef enum{
     SPI3_TX_DMA1_S7_C0,
     SPI4_TX_DMA2_S1_C4,
     SPI4_TX_DMA2_S4_C5,
-    SPI_TX_DMA_Count
+    SPI_TX_DMA_Count,
+    SPI_TX_DMA_NotUsed,
 }SPI_DMA_TX_t;
 
 typedef enum{
@@ -212,8 +220,20 @@ typedef enum{
     SPI3_RX_DMA1_S2_C0,
     SPI4_RX_DMA2_S0_C4,
     SPI4_RX_DMA2_S3_C5,
-    SPI_RX_DMA_Count
+    SPI_RX_DMA_Count,
+    SPI_RX_DMA_NotUsed
+    
 }SPI_DMA_RX_t;
+
+typedef struct{
+    UART_DMA_TX_t TX;
+    UART_DMA_RX_t RX;
+}UART_DMA_Config_t;
+
+typedef struct{
+    SPI_DMA_TX_t TX;
+    SPI_DMA_RX_t RX;
+}SPI_DMA_Config_t;
 
 typedef struct
 {
@@ -225,6 +245,10 @@ typedef struct
     union{
         UART_PIN_Config_t UART_PINs;
         SPI_PIN_Config_t SPI_PINs;
+    };
+    union{
+        UART_DMA_Config_t UART_DMA;
+        SPI_DMA_Config_t SPI_DMA;
     };
     union
     {
